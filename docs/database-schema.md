@@ -136,3 +136,5 @@ Indexes: PRIMARY KEY (`id`); KEY (`sales_rep_id`); KEY (`lead_id`). AUTO_INCREME
 ## Owner-reported schema additions
 
 The project owner reports that the target local database was manually altered to add `leads.profession VARCHAR(150) NULL` and `leads.project_location VARCHAR(150) NULL`. These columns are not present in `rpl_crm.sql`; the dump table definitions above therefore remain an exact account of that dump, while the application now expects these owner-added columns. No DDL was run during this feature work.
+
+The feature migration draft in `migrations/20261213_enhanced_lead_classification.sql` extends the deployed `leads` table with bedroom preference, commercial type, office/residential locations, village, and nullable `DECIMAL(15,2)` price bounds. It expands the stage enum and creates `lead_amenities` with a composite primary key and a cascading lead FK. These are migration targets, not claims about the live or dump schema. Verify the target database and supported CHECK constraint behavior before execution; the migration has not been run.

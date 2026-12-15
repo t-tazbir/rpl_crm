@@ -250,11 +250,24 @@
           <input id="filterSearch" type="text" placeholder="Search name, phone, or lead ID..." class="flex-1 min-w-[180px] px-3 py-2 border border-hair rounded-lg text-sm">
           <select id="filterRep" class="px-3 py-2 border border-hair rounded-lg text-sm"><option value="">All Team Members</option></select>
           <select id="filterStage" class="px-3 py-2 border border-hair rounded-lg text-sm">
-            <option value="">All Stages</option><option value="Lead">Lead</option><option value="Prospect">Prospect</option><option value="Priority">Priority</option>
+            <option value="">All Stages</option><option>Lead</option><option>Prospect</option><option>High Prospect</option><option>Priority</option><option>High Priority</option><option>Won</option>
           </select>
           <select id="filterStatus" class="px-3 py-2 border border-hair rounded-lg text-sm">
             <option value="">All Statuses</option><option value="Active">Active</option><option value="Converted">Converted</option><option value="Lost">Lost</option><option value="On Hold">On Hold</option>
           </select>
+          <select id="filterCategory" class="px-3 py-2 border border-hair rounded-lg text-sm"><option value="">All Categories</option><option>Residential</option><option>Commercial</option></select>
+          <details class="basis-full border border-hair rounded-lg px-3 py-2 text-sm">
+            <summary class="text-xs font-semibold text-slate-500 uppercase tracking-wide">More requirements filters</summary>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-3">
+              <select id="filterBedroom" class="px-3 py-2 border border-hair rounded-lg"><option value="">Any Bedroom Preference</option><option>Studio Apartment</option><option>2BHK</option><option>3BHK</option><option>4BHK</option><option>5BHK Duplex</option><option>5BHK Simplex</option></select>
+              <select id="filterCommercial" class="px-3 py-2 border border-hair rounded-lg"><option value="">Any Commercial Type</option><option>Rental</option><option>Office</option><option>Restaurant</option><option>Cafe</option></select>
+              <input id="filterOfficeLocation" placeholder="Office location" class="px-3 py-2 border border-hair rounded-lg"><input id="filterResidentialLocation" placeholder="Residential location" class="px-3 py-2 border border-hair rounded-lg">
+              <input id="filterBudgetMin" type="number" min="0" step="0.01" placeholder="Budget from (BDT)" class="px-3 py-2 border border-hair rounded-lg"><input id="filterBudgetMax" type="number" min="0" step="0.01" placeholder="Budget to (BDT)" class="px-3 py-2 border border-hair rounded-lg">
+              <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-600">
+                <label><input type="checkbox" class="filter-amenity accent-gold" value="Swimming Pool"> Swimming Pool</label><label><input type="checkbox" class="filter-amenity accent-gold" value="Gym"> Gym</label><label><input type="checkbox" class="filter-amenity accent-gold" value="Trace"> Trace</label><label><input type="checkbox" class="filter-amenity accent-gold" value="Play Ground"> Play Ground</label><label><input type="checkbox" class="filter-amenity accent-gold" value="BBQ Place"> BBQ Place</label><label><input type="checkbox" class="filter-amenity accent-gold" value="Lounge"> Lounge</label><label><input type="checkbox" class="filter-amenity accent-gold" value="EV Charging Dock"> EV Charging Dock</label>
+              </div>
+            </div>
+          </details>
           <button onclick="loadTeamLeads()" class="px-4 py-2 bg-ink text-white rounded-lg text-sm font-semibold hover:bg-ink2 transition">Filter</button>
         </div>
         <div id="leadsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -357,8 +370,17 @@
         <div><label class="block font-medium text-slate-700 mb-1">Profession</label><select id="e_profession" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Select Profession (optional)</option></select></div>
         <div><label class="block font-medium text-slate-700 mb-1">Project</label><select id="e_project" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Loading projects...</option></select></div>
         <div><label class="block font-medium text-slate-700 mb-1">Location</label><input id="e_project_location" readonly class="w-full px-3 py-2 border border-hair rounded-lg bg-slate-50"></div>
-        <div><label class="block font-medium text-slate-700 mb-1">Category</label><select id="e_category" disabled class="w-full px-3 py-2 border border-hair rounded-lg bg-slate-50"><option value="">Select a project</option><option value="Residential">Residential</option><option value="Commercial">Commercial</option></select></div>
-        <div><label class="block font-medium text-slate-700 mb-1">Stage</label><select id="e_stage" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="Lead">Lead</option><option value="Prospect">Prospect</option><option value="Priority">Priority</option></select></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Category</label><select id="e_category" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Select category</option><option>Residential</option><option>Commercial</option></select></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Stage</label><select id="e_stage" class="w-full px-3 py-2 border border-hair rounded-lg"><option>Lead</option><option>Prospect</option><option>High Prospect</option><option>Priority</option><option>High Priority</option><option>Won</option></select></div>
+        <div id="e_bedroom_wrap" class="hidden"><label class="block font-medium text-slate-700 mb-1">Bedroom Preference</label><select id="e_bedroom_preference" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Select preference</option><option>Studio Apartment</option><option>2BHK</option><option>3BHK</option><option>4BHK</option><option>5BHK Duplex</option><option>5BHK Simplex</option></select></div>
+        <div id="e_commercial_wrap" class="hidden"><label class="block font-medium text-slate-700 mb-1">Commercial Type</label><select id="e_commercial_type" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Select type</option><option>Rental</option><option>Office</option><option>Restaurant</option><option>Cafe</option></select></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Office Location</label><input id="e_office_location" maxlength="150" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Residential Location</label><input id="e_residential_location" maxlength="150" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Village</label><input id="e_village" maxlength="150" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Minimum Price (BDT)</label><input id="e_price_min" type="number" min="0" step="0.01" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Maximum Price (BDT)</label><input id="e_price_max" type="number" min="0" step="0.01" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+        <div id="e_amenities_wrap" class="md:col-span-2"><label class="block font-medium text-slate-700 mb-2">Required Amenities</label><div id="e_amenities" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div></div>
+        <div id="e_budget_error" class="hidden md:col-span-2 text-xs text-rose-600" role="alert"></div>
         <div><label class="block font-medium text-slate-700 mb-1">Status</label><select id="e_status" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="Active">Active</option><option value="Converted">Converted</option><option value="Lost">Lost</option><option value="On Hold">On Hold</option></select></div>
         <div><label class="block font-medium text-slate-700 mb-1">Client Meeting</label><select id="e_client_meeting" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="No">No</option><option value="Yes">Yes</option></select></div>
         <div><label class="block font-medium text-slate-700 mb-1">Site Visit</label><select id="e_site_visit" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="No">No</option><option value="Yes">Yes</option></select></div>
@@ -526,10 +548,25 @@
     if (!v) return 'Not set';
     return new Date(v).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   }
+  const bdtFormatter = new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', maximumFractionDigits: 2 });
+  function formatBdt(value) { return value == null || value === '' ? '' : bdtFormatter.format(Number(value)); }
+  function leadRequirements(lead) {
+    const locations = [lead.office_location ? `Office: ${orgEscape(lead.office_location)}` : '', lead.residential_location ? `Residential: ${orgEscape(lead.residential_location)}` : '', lead.village ? `Village: ${orgEscape(lead.village)}` : ''].filter(Boolean);
+    const property = [lead.category ? `Category: ${orgEscape(lead.category)}` : '', lead.category === 'Residential' && lead.bedroom_preference ? `Bedrooms: ${orgEscape(lead.bedroom_preference)}` : '', lead.category === 'Commercial' && lead.commercial_type ? `Type: ${orgEscape(lead.commercial_type)}` : ''].filter(Boolean);
+    const budget = lead.price_range_min != null || lead.price_range_max != null ? `${lead.price_range_min != null ? formatBdt(lead.price_range_min) : 'No minimum'} – ${lead.price_range_max != null ? formatBdt(lead.price_range_max) : 'No maximum'}` : '';
+    const amenities = Array.isArray(lead.amenities) ? lead.amenities : [];
+    if (!locations.length && !property.length && !budget && !amenities.length) return '';
+    return `<div class="mt-2 rounded-lg bg-slate-50 border border-hair p-2.5 space-y-1.5">
+      ${locations.length ? `<p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Customer Location</p><p class="text-xs text-slate-600">${locations.join(' · ')}</p>` : ''}
+      ${property.length ? `<p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Property Requirements</p><p class="text-xs text-slate-600">${property.join(' · ')}</p>` : ''}
+      ${budget ? `<p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Budget</p><p class="text-xs text-slate-600">${budget}</p>` : ''}
+      ${amenities.length ? `<p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Required Amenities</p><div class="flex flex-wrap gap-1">${amenities.map(a => `<span class="rounded-full bg-white border border-hair px-2 py-0.5 text-[10px] text-slate-600">${orgEscape(a)}</span>`).join('')}</div>` : ''}
+    </div>`;
+  }
   function toDatetimeLocalValue(v) { return v ? String(v).slice(0, 16) : ''; }
   function toMySQLDatetime(v) { if (!v) return null; return v.length === 16 ? v.replace('T', ' ') + ':00' : v.replace('T', ' '); }
 
-  const STAGE_COLOR = { Lead: 'bg-indigo-100 text-indigo-700', Prospect: 'bg-amber-100 text-amber-700', Priority: 'bg-rose-100 text-rose-700' };
+  const STAGE_COLOR = { Lead: 'bg-indigo-100 text-indigo-700', Prospect: 'bg-amber-100 text-amber-700', 'High Prospect': 'bg-orange-100 text-orange-700', Priority: 'bg-rose-100 text-rose-700', 'High Priority': 'bg-red-100 text-red-700', Won: 'bg-emerald-100 text-emerald-700' };
   const STATUS_COLOR = { Active: 'bg-emerald-100 text-emerald-700', Converted: 'bg-emerald-600 text-white', Lost: 'bg-slate-200 text-slate-600', 'On Hold': 'bg-amber-100 text-amber-700' };
 
   // UI fix: skeleton loader shown while the leads list is actually fetching.
@@ -579,6 +616,7 @@
         </div>
         ${lead.project ? `<p class="text-xs text-slate-400">${orgEscape(lead.project)}${lead.project_location ? ` · ${orgEscape(lead.project_location)}` : ''}${lead.category ? ` · ${orgEscape(lead.category)}` : ''}</p>` : ''}
         ${lead.profession ? `<p class="text-xs text-slate-500">${orgEscape(lead.profession)}</p>` : ''}
+        ${leadRequirements(lead)}
       </div>`;
   }
 
@@ -944,10 +982,26 @@
     const repId = document.getElementById('filterRep').value;
     const stage = document.getElementById('filterStage').value;
     const status = document.getElementById('filterStatus').value;
+    const category = document.getElementById('filterCategory').value;
+    const bedroom = document.getElementById('filterBedroom').value;
+    const commercial = document.getElementById('filterCommercial').value;
+    const officeLocation = document.getElementById('filterOfficeLocation').value.trim();
+    const residentialLocation = document.getElementById('filterResidentialLocation').value.trim();
+    const budgetMin = document.getElementById('filterBudgetMin').value;
+    const budgetMax = document.getElementById('filterBudgetMax').value;
+    const amenities = [...document.querySelectorAll('.filter-amenity:checked')].map(input => input.value);
     if (search) params.set('search', search);
     if (repId) params.set('sales_rep_id', repId);
     if (stage) params.set('stage', stage);
     if (status) params.set('status', status);
+    if (category) params.set('category', category);
+    if (bedroom) params.set('bedroom_preference', bedroom);
+    if (commercial) params.set('commercial_type', commercial);
+    if (officeLocation) params.set('office_location', officeLocation);
+    if (residentialLocation) params.set('residential_location', residentialLocation);
+    if (budgetMin) params.set('budget_min', budgetMin);
+    if (budgetMax) params.set('budget_max', budgetMax);
+    amenities.forEach(amenity => params.append('amenities', amenity));
 
     // UI fix: skeleton while filter results are loading.
     renderSkeleton('leadsList', 6, skeletonLeadCard);
@@ -1024,7 +1078,21 @@
     const project = projectConfig.find(item => item.name === document.getElementById('e_project').value);
     document.getElementById('e_project_location').value = project?.location || '';
     document.getElementById('e_category').value = ['Residential', 'Commercial'].includes(project?.category) ? project.category : '';
+    updateEditCategoryFields();
   });
+  const AMENITY_OPTIONS = ['Swimming Pool', 'Gym', 'Trace', 'Play Ground', 'BBQ Place', 'Lounge', 'EV Charging Dock'];
+  function renderAmenityChoices(selected = []) {
+    document.getElementById('e_amenities').innerHTML = AMENITY_OPTIONS.map(amenity => `<label class="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" class="edit-amenity accent-indigo-600" value="${amenity}" ${selected.includes(amenity) ? 'checked' : ''}>${amenity}</label>`).join('');
+  }
+  function selectedAmenities() { return [...document.querySelectorAll('.edit-amenity:checked')].map(input => input.value); }
+  function updateEditCategoryFields() {
+    const category = document.getElementById('e_category').value;
+    document.getElementById('e_bedroom_wrap').classList.toggle('hidden', category !== 'Residential');
+    document.getElementById('e_commercial_wrap').classList.toggle('hidden', category !== 'Commercial');
+    if (category !== 'Residential') document.getElementById('e_bedroom_preference').value = '';
+    if (category !== 'Commercial') document.getElementById('e_commercial_type').value = '';
+  }
+  document.getElementById('e_category').addEventListener('change', updateEditCategoryFields);
   loadProjectOptions();
 
   async function openEditModal(lead) {
@@ -1049,6 +1117,16 @@
     document.getElementById('e_unmet_demand_reason').value = lead.unmet_demand_reason || '';
     document.getElementById('e_note').value = lead.note || '';
     document.getElementById('e_spouse_name').value = lead.spouse_name || '';
+    document.getElementById('e_bedroom_preference').value = lead.bedroom_preference || '';
+    document.getElementById('e_commercial_type').value = lead.commercial_type || '';
+    document.getElementById('e_office_location').value = lead.office_location || '';
+    document.getElementById('e_residential_location').value = lead.residential_location || '';
+    document.getElementById('e_village').value = lead.village || '';
+    document.getElementById('e_price_min').value = lead.price_range_min ?? '';
+    document.getElementById('e_price_max').value = lead.price_range_max ?? '';
+    document.getElementById('e_budget_error').classList.add('hidden');
+    renderAmenityChoices(lead.amenities || []);
+    updateEditCategoryFields();
 
     openModal('editModal');
     await loadEditingLeadContacts();
@@ -1195,6 +1273,23 @@
       unmet_demand_reason: document.getElementById('e_unmet_demand_reason').value || null,
       note: document.getElementById('e_note').value
     };
+    const minPrice = document.getElementById('e_price_min').value;
+    const maxPrice = document.getElementById('e_price_max').value;
+    const budgetError = document.getElementById('e_budget_error');
+    budgetError.classList.add('hidden');
+    if ((minPrice !== '' && (!Number.isFinite(Number(minPrice)) || Number(minPrice) < 0)) || (maxPrice !== '' && (!Number.isFinite(Number(maxPrice)) || Number(maxPrice) < 0)) || (minPrice !== '' && maxPrice !== '' && Number(minPrice) > Number(maxPrice))) {
+      budgetError.textContent = 'Enter valid non-negative prices and make sure the minimum is not greater than the maximum.';
+      budgetError.classList.remove('hidden'); return;
+    }
+    payload.category = document.getElementById('e_category').value || null;
+    payload.bedroom_preference = payload.category === 'Residential' ? (document.getElementById('e_bedroom_preference').value || null) : null;
+    payload.commercial_type = payload.category === 'Commercial' ? (document.getElementById('e_commercial_type').value || null) : null;
+    payload.office_location = document.getElementById('e_office_location').value.trim() || null;
+    payload.residential_location = document.getElementById('e_residential_location').value.trim() || null;
+    payload.village = document.getElementById('e_village').value.trim() || null;
+    payload.price_range_min = minPrice === '' ? null : minPrice;
+    payload.price_range_max = maxPrice === '' ? null : maxPrice;
+    payload.amenities = selectedAmenities();
     const professionSelect = document.getElementById('e_profession');
     if (professionSelect.value !== (professionSelect.dataset.originalProfession || '')) payload.profession = professionSelect.value || null;
     if (!professionConfigLoaded) delete payload.profession;

@@ -9,6 +9,7 @@ const authorize = require('../middleware/roleMiddleware');
 // Get all leads (Dynamic filter applied based on user role inside controller —
 // leadController.getLeads needs a TEAM_LEAD branch added, see note to Tazbir).
 router.get('/', auth, leadController.getLeads);
+router.get('/business/:leadId', auth, leadController.getLeadDetails);
 
 // Create a new lead
 router.post('/', auth, leadController.createLead);

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lead Details — Rangs Properties Ltd</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="/css/sales-layout.css" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { display: ['Fraunces', 'ui-serif', 'serif'], sans: ['Inter', 'ui-sans-serif', 'sans-serif'] },
+      colors: { ink: '#0B1220', ink2: '#16213A', paper: '#F6F7F9', hair: '#E6E8EC', gold: '#C9A15A', goldsoft: '#EADFC5', brand: { emerald: '#16A34A', rose: '#E11D48', amber: '#D97706', indigo: '#4F46E5' } },
+      boxShadow: { card: '0 1px 2px rgba(15,23,42,0.04), 0 8px 24px -12px rgba(15,23,42,0.10)' }
+    } } };
+  </script>
+  <script src="/js/toast.js"></script>
+  <style>
+    body { font-family: Inter, ui-sans-serif, sans-serif; }
+    .font-display { font-family: Fraunces, ui-serif, serif; }
+    a:focus-visible, button:focus-visible { outline: 2px solid #C9A15A; outline-offset: 2px; border-radius: 6px; }
+  </style>
+</head>
+<body class="min-h-screen bg-paper text-[#1B2130]">
+<div class="md:flex md:h-screen">
+  <div id="salesSidebarMount"></div>
+  <main class="flex-1 min-w-0 md:h-screen md:overflow-y-auto">
+    <div id="salesNavbarMount"></div>
+    <script src="/js/sales-layout.js"></script>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div id="loadingState" class="space-y-4" role="status" aria-live="polite">
+      <div class="h-36 rounded-2xl bg-white border border-hair animate-pulse"></div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"><div class="h-48 rounded-xl bg-white border border-hair animate-pulse"></div><div class="h-48 rounded-xl bg-white border border-hair animate-pulse"></div><div class="h-48 rounded-xl bg-white border border-hair animate-pulse"></div></div>
+      <p class="text-sm text-slate-500">Loading lead details…</p>
+    </div>
+    <section id="errorState" class="hidden bg-white border border-hair rounded-2xl shadow-card p-8 text-center" role="alert">
+      <div class="mx-auto w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center text-2xl">!</div>
+      <h2 id="errorTitle" class="font-display text-2xl font-semibold mt-4">Could not load lead</h2>
+      <p id="errorMessage" class="text-sm text-slate-500 mt-2">Please try again.</p>
+      <a href="/leads" class="inline-flex mt-5 px-4 py-2 rounded-lg bg-ink text-white text-sm font-semibold">Back to Leads</a>
+    </section>
+    <div id="detailsContent" class="hidden space-y-5">
+      <section class="bg-white border border-hair rounded-2xl shadow-card p-5 sm:p-6">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
+          <div class="min-w-0"><p id="leadId" class="font-mono text-xs text-slate-400"></p><h2 id="leadName" class="font-display text-3xl sm:text-4xl font-semibold text-ink mt-1 break-words"></h2><div class="flex flex-wrap gap-2 mt-3"><span id="stageBadge" class="rounded-full px-3 py-1 text-xs font-bold"></span><span id="categoryBadge" class="hidden rounded-full px-3 py-1 text-xs font-bold bg-indigo-50 text-indigo-700"></span></div></div>
+          <div class="flex flex-wrap items-center gap-2"><span class="text-xs text-slate-500 mr-2">Assigned to <b id="salesRep" class="text-ink">—</b></span><a id="backLink" href="/leads" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-sm font-semibold">← Back to Leads</a><a id="editLink" href="/leads" class="px-3 py-2 rounded-lg bg-gold text-ink hover:brightness-95 text-sm font-semibold">Edit Lead</a></div>
+        </div>
+      </section>
+      <nav id="detailTabs" class="bg-white border border-hair rounded-xl shadow-card p-1.5 flex gap-1 overflow-x-auto" aria-label="Lead detail sections">
+        <a data-detail-tab="overview" class="detail-tab whitespace-nowrap px-3 py-2 rounded-lg text-sm font-semibold" href="#">Overview</a>
+        <a data-detail-tab="property" class="detail-tab whitespace-nowrap px-3 py-2 rounded-lg text-sm font-semibold" href="#">Property Requirements</a>
+        <a data-detail-tab="followups" class="detail-tab whitespace-nowrap px-3 py-2 rounded-lg text-sm font-semibold" href="#">Follow-ups</a>
+        <a data-detail-tab="activity" class="detail-tab whitespace-nowrap px-3 py-2 rounded-lg text-sm font-semibold" href="#">Activity Timeline</a>
+        <a data-detail-tab="contacts" class="detail-tab whitespace-nowrap px-3 py-2 rounded-lg text-sm font-semibold" href="#">Contacts</a>
+      </nav>
+
+      <section id="detailPanel-overview" class="detail-panel grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <article class="bg-white border border-hair rounded-xl shadow-card p-5"><h3 class="font-display text-lg font-semibold text-ink">Lead Information</h3><dl id="overviewInfo" class="mt-4 space-y-3"></dl></article>
+        <article class="bg-white border border-hair rounded-xl shadow-card p-5 md:col-span-1 xl:col-span-2"><h3 class="font-display text-lg font-semibold text-ink">Notes</h3><p id="overviewNote" class="mt-4 text-sm text-slate-600 whitespace-pre-wrap break-words">—</p></article>
+      </section>
+
+      <section id="detailPanel-property" class="detail-panel hidden grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <article class="bg-white border border-hair rounded-xl shadow-card p-5"><h3 class="font-display text-lg font-semibold text-ink">Customer Location</h3><dl id="locationInfo" class="mt-4 space-y-3"></dl></article>
+        <article class="bg-white border border-hair rounded-xl shadow-card p-5"><h3 class="font-display text-lg font-semibold text-ink">Property Requirements</h3><dl id="propertyInfo" class="mt-4 space-y-3"></dl><h4 class="text-[10px] uppercase tracking-wider font-bold text-slate-400 mt-5">Required Amenities</h4><div id="amenities" class="flex flex-wrap gap-1.5 mt-2"></div></article>
+        <article class="bg-white border border-hair rounded-xl shadow-card p-5"><h3 class="font-display text-lg font-semibold text-ink">Budget</h3><div class="grid grid-cols-2 gap-3 mt-4"><div class="rounded-lg bg-emerald-50 p-3"><p class="text-[10px] uppercase tracking-wide font-bold text-emerald-700">Minimum Price</p><p id="priceMin" class="font-semibold text-emerald-900 mt-1">—</p></div><div class="rounded-lg bg-amber-50 p-3"><p class="text-[10px] uppercase tracking-wide font-bold text-amber-700">Maximum Price</p><p id="priceMax" class="font-semibold text-amber-900 mt-1">—</p></div></div></article>
+      </section>
+
+      <section id="detailPanel-followups" class="detail-panel hidden"><article class="bg-white border border-hair rounded-xl shadow-card p-5 sm:p-6 max-w-3xl"><h3 class="font-display text-xl font-semibold text-ink">Follow-up Schedule</h3><div class="mt-4 rounded-lg bg-slate-50 p-4"><p class="text-[10px] uppercase tracking-wide font-bold text-slate-400">Next Follow-up</p><p id="nextFollowUp" class="font-semibold text-ink mt-1">—</p><p id="followUpStatus" class="text-xs text-slate-500 mt-1"></p></div><h4 class="text-[10px] uppercase tracking-wider font-bold text-slate-400 mt-5">Follow-up History &amp; Reminders</h4><div id="followUpHistory" class="mt-3 space-y-2"></div></article></section>
+
+      <section id="detailPanel-activity" class="detail-panel hidden"><article class="bg-white border border-hair rounded-xl shadow-card p-5 sm:p-6"><div class="flex items-center justify-between gap-3"><div><h3 class="font-display text-xl font-semibold text-ink">Activity Timeline</h3><p class="text-xs text-slate-400 mt-1">Chronological lead history</p></div><span id="activityCount" class="text-xs rounded-full bg-slate-100 text-slate-600 px-2.5 py-1"></span></div><ol id="activityTimeline" class="mt-5 space-y-4"></ol></article></section>
+
+      <section id="detailPanel-contacts" class="detail-panel hidden"><article class="bg-white border border-hair rounded-xl shadow-card p-5 sm:p-6 max-w-3xl"><h3 class="font-display text-xl font-semibold text-ink">Contact Information</h3><dl id="contactInfo" class="mt-4 space-y-4"></dl></article></section>
+    </div>
+    </div>
+  </main>
+</div>
+<script>
+  const role = localStorage.getItem('role');
+  const businessLeadId = decodeURIComponent(location.pathname.split('/').filter(Boolean)[1] || '');
+  const DETAIL_TABS = ['overview', 'property', 'followups', 'activity', 'contacts'];
+  const TAB_SEGMENTS = { overview: '', property: 'property', followups: 'followups', activity: 'activity', contacts: 'contacts' };
+  const STAGES = { Lead: 'bg-indigo-100 text-indigo-700', Prospect: 'bg-amber-100 text-amber-700', 'High Prospect': 'bg-orange-100 text-orange-700', Priority: 'bg-rose-100 text-rose-700', 'High Priority': 'bg-red-100 text-red-700', Won: 'bg-emerald-100 text-emerald-700' };
+  const BDT = new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', maximumFractionDigits: 2 });
+  const ACTIVITY_STYLES = {
+    created: ['Lead Created', 'bg-emerald-100 text-emerald-700'], stage_change: ['Stage Change', 'bg-indigo-100 text-indigo-700'],
+    status_change: ['Status Change', 'bg-purple-100 text-purple-700'], transfer: ['Lead Transfer', 'bg-amber-100 text-amber-700'],
+    follow_up_set: ['Follow-up', 'bg-blue-100 text-blue-700'], note: ['Note', 'bg-slate-200 text-slate-700'],
+    call: ['Call', 'bg-cyan-100 text-cyan-700'], meeting: ['Meeting', 'bg-orange-100 text-orange-700'],
+    meeting_update: ['Meeting Update', 'bg-teal-100 text-teal-700'], unassigned: ['System', 'bg-rose-100 text-rose-700']
+  };
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function dateTime(value) {
+    if (!value) return 'Not set';
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? 'Not set' : parsed.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  function infoRow(label, value, fallback = 'Not provided') {
+    return `<div><dt class="text-[10px] uppercase tracking-wider font-bold text-slate-400">${escapeHtml(label)}</dt><dd class="text-sm text-slate-700 mt-1 break-words">${value ? escapeHtml(value) : `<span class="text-slate-400">${fallback}</span>`}</dd></div>`;
+  }
+  function currentDetailTab() {
+    const segment = location.pathname.split('/').filter(Boolean)[2] || '';
+    return Object.keys(TAB_SEGMENTS).find(tab => TAB_SEGMENTS[tab] === segment) || 'overview';
+  }
+  function setDetailTab(tab, updateUrl = false) {
+    if (!DETAIL_TABS.includes(tab)) tab = 'overview';
+    DETAIL_TABS.forEach(name => {
+      document.getElementById(`detailPanel-${name}`).classList.toggle('hidden', name !== tab);
+      const link = document.querySelector(`[data-detail-tab="${name}"]`);
+      link.className = `detail-tab whitespace-nowrap px-3 py-2 rounded-lg text-sm font-semibold ${name === tab ? 'bg-ink text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-ink'}`;
+      if (name === tab) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+      const suffix = TAB_SEGMENTS[name];
+      link.href = `/leads/${encodeURIComponent(businessLeadId)}${suffix ? `/${suffix}` : ''}`;
+    });
+    if (updateUrl) {
+      const suffix = TAB_SEGMENTS[tab];
+      history.pushState({ detailTab: tab }, '', `/leads/${encodeURIComponent(businessLeadId)}${suffix ? `/${suffix}` : ''}`);
+    }
+  }
+  function setError(title, message, status = 500) {
+    document.getElementById('loadingState').classList.add('hidden');
+    document.getElementById('detailsContent').classList.add('hidden');
+    document.getElementById('errorTitle').textContent = title;
+    document.getElementById('errorMessage').textContent = message;
+    document.getElementById('errorState').classList.remove('hidden');
+    if (status === 404) document.title = 'Lead Not Found — Rangs Properties Ltd';
+  }
+  function renderActivities(activities) {
+    const list = document.getElementById('activityTimeline');
+    document.getElementById('activityCount').textContent = `${activities.length} ${activities.length === 1 ? 'activity' : 'activities'}`;
+    if (!activities.length) {
+      list.innerHTML = '<li class="text-sm text-slate-400 rounded-lg bg-slate-50 p-4">No activity has been recorded for this lead yet.</li>';
+      return;
+    }
+    list.innerHTML = activities.map(activity => {
+      const [label, style] = ACTIVITY_STYLES[activity.activity_type] || ['Activity', 'bg-slate-100 text-slate-600'];
+      return `<li class="relative flex gap-3"><span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 ${style.split(' ')[0]} ring-4 ring-white"></span><div class="min-w-0 flex-1 border-b border-hair pb-4"><div class="flex flex-wrap items-center gap-2"><span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${style}">${label}</span><time class="text-xs text-slate-400">${escapeHtml(dateTime(activity.created_at))}</time></div><p class="text-sm text-slate-700 mt-2 whitespace-pre-wrap break-words">${escapeHtml(activity.description)}</p><p class="text-xs text-slate-400 mt-1">${activity.actor_name ? escapeHtml(activity.actor_name) : 'System'}${activity.actor_role ? ` · ${escapeHtml(activity.actor_role.replace(/_/g, ' '))}` : ''}</p></div></li>`;
+    }).join('');
+  }
+  function renderDetails(payload) {
+    const lead = payload.lead;
+    document.title = `${lead.lead_name} — Lead Details`;
+    document.getElementById('leadId').textContent = lead.lead_id || '';
+    document.getElementById('leadName').textContent = lead.lead_name || 'Unnamed lead';
+    const stage = document.getElementById('stageBadge');
+    stage.className = `rounded-full px-3 py-1 text-xs font-bold ${STAGES[lead.stage] || 'bg-slate-100 text-slate-700'}`;
+    stage.textContent = lead.stage || 'No stage';
+    if (lead.category) {
+      const category = document.getElementById('categoryBadge');
+      category.textContent = lead.category;
+      category.classList.remove('hidden');
+    }
+    document.getElementById('salesRep').textContent = lead.sales_rep_name || (lead.sales_rep_id == null ? 'Unassigned' : '—');
+    const leadPhones = payload.phones || [];
+    const mainPhone = payload.primary_phone || lead.lead_phone;
+    document.getElementById('contactInfo').innerHTML = `${infoRow('Primary Phone Number', mainPhone)}${infoRow('Additional Phone Numbers', leadPhones.filter(phone => phone.phone_number !== mainPhone).map(phone => phone.phone_number).join(', '))}${infoRow('Spouse Name', lead.spouse_name)}${infoRow('Spouse Phone Numbers', (payload.spouse_phones || []).map(phone => phone.phone_number).join(', '))}`;
+    document.getElementById('overviewInfo').innerHTML = `${infoRow('Primary Phone', mainPhone)}${infoRow('Profession', lead.profession)}${infoRow('Project', lead.project)}${infoRow('Lead Stage', lead.stage)}${infoRow('Category', lead.category)}${infoRow('Lead Status', lead.status)}${infoRow('Created Date', dateTime(lead.created_at))}${infoRow('Last Updated', dateTime(lead.updated_at))}`;
+    document.getElementById('overviewNote').textContent = lead.note || 'No notes recorded.';
+    document.getElementById('locationInfo').innerHTML = `${infoRow('Office Location', lead.office_location)}${infoRow('Residential Location', lead.residential_location)}${infoRow('Village', lead.village)}`;
+    const requirements = [infoRow('Category', lead.category)];
+    if (lead.category === 'Residential') requirements.push(infoRow('Bedroom Preference', lead.bedroom_preference));
+    if (lead.category === 'Commercial') requirements.push(infoRow('Commercial Type', lead.commercial_type));
+    document.getElementById('propertyInfo').innerHTML = requirements.join('');
+    const amenities = payload.amenities || [];
+    document.getElementById('amenities').innerHTML = amenities.length ? amenities.map(name => `<span class="rounded-full border border-goldsoft bg-goldsoft/40 px-2.5 py-1 text-xs font-medium text-ink">${escapeHtml(name)}</span>`).join('') : '<span class="text-sm text-slate-400">No amenities selected.</span>';
+    document.getElementById('priceMin').textContent = lead.price_range_min == null ? 'Not specified' : BDT.format(Number(lead.price_range_min));
+    document.getElementById('priceMax').textContent = lead.price_range_max == null ? 'Not specified' : BDT.format(Number(lead.price_range_max));
+    document.getElementById('overviewInfo').innerHTML += `${infoRow('Project Location', lead.project_location)}${infoRow('Property Size', lead.space_size_sqft == null ? '' : `${lead.space_size_sqft} sq ft`)}${infoRow('Lead Source', lead.source)}`;
+
+    document.getElementById('nextFollowUp').textContent = dateTime(lead.next_follow_up);
+    const next = lead.next_follow_up ? new Date(lead.next_follow_up) : null;
+    const currentFollowUpStatus = !next ? 'No upcoming follow-up scheduled.' : (next.getTime() < Date.now() ? 'Follow-up date has passed.' : 'Follow-up is scheduled.');
+    document.getElementById('followUpStatus').textContent = `${currentFollowUpStatus} Lead status: ${lead.status || 'Unknown'}.`;
+    const history = payload.follow_up_history || [];
+    document.getElementById('followUpHistory').innerHTML = history.length ? history.map(item => `<div class="border-l-2 border-goldsoft pl-3 py-1"><p class="text-xs font-semibold text-slate-700">${escapeHtml(dateTime(item.follow_up_at))}</p><p class="text-[11px] text-slate-500 capitalize">${escapeHtml(item.status)}${item.send_count ? ` · ${Number(item.send_count)} reminders sent` : ''}</p></div>`).join('') : '<p class="text-xs text-slate-400">No follow-up history available.</p>';
+    renderActivities(payload.activities || []);
+    document.getElementById('editLink').href = `/leads?edit=${encodeURIComponent(lead.lead_id)}&returnTo=details`;
+    setDetailTab(currentDetailTab());
+    document.getElementById('loadingState').classList.add('hidden');
+    document.getElementById('detailsContent').classList.remove('hidden');
+  }
+
+  async function loadLead() {
+    if (!role) { location.assign('/login.html'); return; }
+    let response;
+    try {
+      response = await fetch(`/api/leads/business/${encodeURIComponent(businessLeadId)}`, { credentials: 'include' });
+    } catch (_) {
+      setError('Could not load lead', 'A network error occurred. Please try again.');
+      return;
+    }
+
+    let result;
+    try {
+      result = await response.json();
+    } catch (_) {
+      if (response.status === 401) {
+        localStorage.clear();
+        location.assign('/login.html');
+        return;
+      }
+      const failureText = response.status === 403 ? 'You are not authorized to view this lead.'
+        : response.status === 404 ? 'The requested lead ID was not found.'
+        : response.status >= 500 ? 'The server could not load this lead. Please try again later.'
+        : `The response could not be read (HTTP ${response.status}).`;
+      setError(response.status >= 500 ? 'Server error' : 'Invalid server response', failureText, response.status);
+      return;
+    }
+    if (response.status === 401) {
+      localStorage.clear();
+      location.assign('/login.html');
+      return;
+    }
+    if (!response.ok) {
+      const errorByStatus = {
+        403: ['Access denied', 'You are not authorized to view this lead.'],
+        404: ['Lead not found', 'The requested lead ID was not found.'],
+        500: ['Server error', 'The server could not load this lead. Please try again later.']
+      };
+      const [title, fallback] = errorByStatus[response.status] || ['Request failed', `The request failed with HTTP ${response.status}.`];
+      setError(title, result.message || fallback, response.status);
+      return;
+    }
+    if (!result?.success || !result?.data?.lead) {
+      setError('Invalid lead response', 'The server response did not contain lead details.', 500);
+      return;
+    }
+    try {
+      renderDetails(result.data);
+      if (new URLSearchParams(location.search).get('updated') === '1') showToast('Lead updated successfully.');
+    } catch (error) {
+      console.error('Lead details rendering error:', error);
+      setError('Could not display lead', 'Lead data loaded, but the page could not display it.', 500);
+    }
+  }
+  document.getElementById('backLink').addEventListener('click', event => {
+    try {
+      const previous = new URL(document.referrer);
+      if (previous.origin === location.origin && previous.pathname === '/leads') {
+        event.preventDefault(); history.back();
+      }
+    } catch (_) { /* the fallback link already points to /leads */ }
+  });
+  document.getElementById('detailTabs').addEventListener('click', event => {
+    const link = event.target.closest('[data-detail-tab]');
+    if (!link) return;
+    event.preventDefault();
+    setDetailTab(link.dataset.detailTab, true);
+  });
+  window.addEventListener('popstate', () => setDetailTab(currentDetailTab()));
+  loadLead();
+</script>
+</body>
+</html>

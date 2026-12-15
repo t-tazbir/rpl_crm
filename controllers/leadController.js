@@ -3,6 +3,109 @@ const { syncReminderForLead } = require('../services/followupReminderService');
 const { logActivity } = require('../services/activityLogService');
 const { getConfiguredProject } = require('../services/projectConfigService');
 const { isConfiguredProfession } = require('../services/professionConfigService');
+const { assertLeadAccess } = require('../services/leadAccessService');
+const {
+    LEAD_STAGES,
+    LEAD_CATEGORIES,
+    BEDROOM_PREFERENCES,
+    COMMERCIAL_TYPES,
+    normalizeAmenities,
+    validateCategoryFields,
+    validatePriceRange
+} = require('../services/leadRequirementsService');
+
+async function attachAmenities(rows) {
+    if (!rows.length) return rows;
+    const leadIds = rows.map(row => row.id);
+    const [amenityRows] = await pool.query(
+        'SELECT lead_id, amenity FROM lead_amenities WHERE lead_id IN (?) ORDER BY amenity ASC',
+        [leadIds]
+    );
+    const byLead = new Map();
+    amenityRows.forEach(({ lead_id, amenity }) => {
+        if (!byLead.has(lead_id)) byLead.set(lead_id, []);
+        byLead.get(lead_id).push(amenity);
+    });
+    rows.forEach(row => { row.amenities = byLead.get(row.id) || []; });
+    return rows;
+}
+
+function addAmenities(conn, leadId, amenities) {
+    if (!amenities.length) return Promise.resolve();
+    const placeholders = amenities.map(() => '(?, ?)').join(', ');
+    const params = amenities.flatMap(amenity => [leadId, amenity]);
+    return conn.query(`INSERT INTO lead_amenities (lead_id, amenity) VALUES ${placeholders}`, params);
+}
+
+// @route GET /api/leads/business/:leadId
+// Full detail payload for the dedicated view, scoped with the same shared
+// ownership service used by phone and activity endpoints.
+exports.getLeadDetails = async (req, res) => {
+    const businessLeadId = req.params.leadId;
+    if (typeof businessLeadId !== 'string' || !/^[A-Za-z0-9-]{1,20}$/.test(businessLeadId)) {
+        return res.status(404).json({ message: 'Lead not found.' });
+    }
+    if (!['SALES_MAN', 'TEAM_LEAD', 'CLUSTER_HEAD', 'DD_ED'].includes(req.user.role)) {
+        return res.status(403).json({ message: 'Access denied.' });
+    }
+
+    try {
+        const [leadRows] = await pool.query(
+            `SELECT l.*, u.name AS sales_rep_name
+             FROM leads l
+             LEFT JOIN users u ON u.id = l.sales_rep_id
+             WHERE l.lead_id = ? LIMIT 1`,
+            [businessLeadId]
+        );
+        if (!leadRows.length) return res.status(404).json({ message: 'Lead not found.' });
+
+        const lead = leadRows[0];
+        const access = await assertLeadAccess(lead.id, req.user);
+        if (!access.ok) return res.status(access.code).json({ message: access.message });
+
+        const [contactRows, activities, followUpHistory, amenityRows] = await Promise.all([
+            pool.query(
+                `SELECT id, phone_number, contact_type, is_primary, created_at
+                 FROM lead_contact_phones WHERE lead_id = ?
+                 ORDER BY contact_type ASC, is_primary DESC, id ASC`,
+                [lead.id]
+            ),
+            pool.query(
+                `SELECT la.id, la.activity_type, la.description, la.created_at,
+                        u.name AS actor_name, u.role AS actor_role
+                 FROM lead_activities la LEFT JOIN users u ON u.id = la.user_id
+                 WHERE la.lead_id = ? ORDER BY la.created_at ASC, la.id ASC`,
+                [lead.id]
+            ),
+            pool.query(
+                `SELECT id, follow_up_at, status, send_count, last_sent_at, created_at
+                 FROM followup_reminders WHERE lead_id = ?
+                 ORDER BY follow_up_at DESC, id DESC`,
+                [lead.id]
+            ),
+            pool.query('SELECT amenity FROM lead_amenities WHERE lead_id = ? ORDER BY amenity ASC', [lead.id])
+        ]);
+
+        const phones = contactRows[0];
+        const primary = phones.find(phone => phone.contact_type === 'lead' && phone.is_primary) ||
+            phones.find(phone => phone.contact_type === 'lead');
+        res.status(200).json({
+            success: true,
+            data: {
+                lead,
+                primary_phone: primary?.phone_number || lead.lead_phone,
+                phones: phones.filter(phone => phone.contact_type === 'lead'),
+                spouse_phones: phones.filter(phone => phone.contact_type === 'spouse'),
+                activities: activities[0],
+                follow_up_history: followUpHistory[0],
+                amenities: amenityRows[0].map(row => row.amenity)
+            }
+        });
+    } catch (error) {
+        console.error('Get Lead Details Error:', error);
+        res.status(500).json({ message: 'Error fetching lead details.' });
+    }
+};
 
 // Helper Function: Automatic Lead ID Generator (e.g., LD-260819-0001)
 const generateLeadId = async () => {
@@ -37,8 +140,11 @@ exports.createLead = async (req, res) => {
             meeting_at_hq, status, unmet_demand_reason, next_follow_up, note
         } = req.body;
 
-        if (!lead_name || !lead_phone) {
+        if (typeof lead_name !== 'string' || !lead_name.trim() || typeof lead_phone !== 'string' || !lead_phone.trim()) {
             return res.status(400).json({ message: 'Lead Name and Phone Number are required' });
+        }
+        if (lead_name.trim().length > 150 || lead_phone.trim().length > 20) {
+            return res.status(400).json({ message: 'Lead Name or Phone Number is too long.' });
         }
 
         const selectedProject = project ? getConfiguredProject(project) : null;
@@ -48,6 +154,27 @@ exports.createLead = async (req, res) => {
         if (profession != null && profession !== '' && !isConfiguredProfession(profession)) {
             return res.status(400).json({ message: 'Please select a profession from the configured list.' });
         }
+
+        let amenities;
+        let prices;
+        try {
+            amenities = normalizeAmenities(req.body.amenities) || [];
+            const category = req.body.category || (['Residential', 'Commercial'].includes(selectedProject?.category) ? selectedProject.category : null);
+            validateCategoryFields(category, req.body.bedroom_preference, req.body.commercial_type);
+            prices = validatePriceRange(req.body.price_range_min, req.body.price_range_max);
+            if (req.body.stage && !LEAD_STAGES.includes(req.body.stage)) throw new Error('Invalid lead stage.');
+            for (const field of ['office_location', 'residential_location', 'village']) {
+                if (req.body[field] != null && (typeof req.body[field] !== 'string' || req.body[field].length > 150)) {
+                    throw new Error(`${field.replace(/_/g, ' ')} must be 150 characters or fewer.`);
+                }
+            }
+        } catch (error) {
+            return res.status(400).json({ message: error.message });
+        }
+
+        const category = req.body.category || (['Residential', 'Commercial'].includes(selectedProject?.category) ? selectedProject.category : null);
+        const bedroomPreference = category === 'Residential' ? (req.body.bedroom_preference || null) : null;
+        const commercialType = category === 'Commercial' ? (req.body.commercial_type || null) : null;
 
         const sales_rep_id = req.user.id;
         // TEAM_LEAD note: a Team Lead's JWT payload carries the same cluster_head_id
@@ -62,15 +189,19 @@ exports.createLead = async (req, res) => {
         const insertQuery = `
             INSERT INTO leads (
                 lead_id, source, sales_rep_id, cluster_head_id, lead_name, lead_phone, spouse_name,
-                project, project_location, profession, category, space_size_sqft, stage, client_meeting, site_visit,
-                meeting_at_hq, status, unmet_demand_reason, next_follow_up, note
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                project, project_location, profession, category, bedroom_preference, commercial_type,
+                office_location, residential_location, village, price_range_min, price_range_max,
+                space_size_sqft, stage, client_meeting, site_visit, meeting_at_hq, status,
+                unmet_demand_reason, next_follow_up, note
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `;
 
         const values = [
             lead_id, source || null, sales_rep_id, cluster_head_id, lead_name, lead_phone, spouse_name || null,
             project || null, selectedProject?.location || null, profession || null,
-            ['Residential', 'Commercial'].includes(selectedProject?.category) ? selectedProject.category : null,
+            category, bedroomPreference, commercialType,
+            req.body.office_location || null, req.body.residential_location || null, req.body.village || null,
+            prices.min === undefined ? null : prices.min, prices.max === undefined ? null : prices.max,
             space_size_sqft || null, stage || 'Lead',
             client_meeting || 'No', site_visit || 'No', meeting_at_hq || 'No',
             finalStatus, unmet_demand_reason || null, next_follow_up || null, note || null
@@ -88,6 +219,8 @@ exports.createLead = async (req, res) => {
                 "INSERT INTO lead_contact_phones (lead_id, phone_number, contact_type, is_primary) VALUES (?, ?, 'lead', 1)",
                 [newLeadId, lead_phone]
             );
+
+            await addAmenities(conn, newLeadId, amenities);
 
             await conn.commit();
         } catch (err) {
@@ -121,7 +254,9 @@ exports.createLead = async (req, res) => {
 // @desc    Get leads based on user hierarchy
 exports.getLeads = async (req, res) => {
     try {
-        let { sales_rep_id, stage, status, search, follow_up_filter, cluster_head_id, unassigned } = req.query;
+        let { sales_rep_id, stage, status, search, follow_up_filter, cluster_head_id, unassigned,
+            category, bedroom_preference, commercial_type, office_location, residential_location,
+            budget_min, budget_max } = req.query;
         let query = `
             SELECT l.*, u.name as sales_rep_name, pu.name as previous_sales_rep_name
             FROM leads l
@@ -214,10 +349,40 @@ exports.getLeads = async (req, res) => {
             params.push(repIds);
         }
 
-        // Stage Filter
+        if (stage && !LEAD_STAGES.includes(stage)) return res.status(400).json({ message: 'Invalid lead stage.' });
+        if (category && !LEAD_CATEGORIES.includes(category)) return res.status(400).json({ message: 'Invalid category.' });
+        if (bedroom_preference && !BEDROOM_PREFERENCES.includes(bedroom_preference)) return res.status(400).json({ message: 'Invalid bedroom preference.' });
+        if (commercial_type && !COMMERCIAL_TYPES.includes(commercial_type)) return res.status(400).json({ message: 'Invalid commercial type.' });
+        if (bedroom_preference && category && category !== 'Residential') return res.status(400).json({ message: 'Bedroom Preference requires Residential category.' });
+        if (commercial_type && category && category !== 'Commercial') return res.status(400).json({ message: 'Commercial Type requires Commercial category.' });
+        if (office_location && office_location.length > 150) return res.status(400).json({ message: 'Office Location is too long.' });
+        if (residential_location && residential_location.length > 150) return res.status(400).json({ message: 'Residential Location is too long.' });
+        let filterPrices;
+        let amenityFilters;
+        try {
+            filterPrices = validatePriceRange(budget_min, budget_max);
+            const rawAmenities = req.query.amenities == null ? [] : (Array.isArray(req.query.amenities) ? req.query.amenities : String(req.query.amenities).split(','));
+            amenityFilters = normalizeAmenities(rawAmenities) || [];
+        } catch (error) {
+            return res.status(400).json({ message: error.message });
+        }
+
+        // Stage and property filters
         if (stage) {
             query += ` AND l.stage = ?`;
             params.push(stage);
+        }
+
+        if (category) { query += ' AND l.category = ?'; params.push(category); }
+        if (bedroom_preference) { query += ' AND l.bedroom_preference = ?'; params.push(bedroom_preference); }
+        if (commercial_type) { query += ' AND l.commercial_type = ?'; params.push(commercial_type); }
+        if (office_location) { query += ' AND l.office_location LIKE ?'; params.push(`%${office_location}%`); }
+        if (residential_location) { query += ' AND l.residential_location LIKE ?'; params.push(`%${residential_location}%`); }
+        if (filterPrices.min != null) { query += ' AND COALESCE(l.price_range_max, 9999999999999.99) >= ?'; params.push(filterPrices.min); }
+        if (filterPrices.max != null) { query += ' AND COALESCE(l.price_range_min, 0) <= ?'; params.push(filterPrices.max); }
+        if (amenityFilters.length) {
+            query += ' AND l.id IN (SELECT lead_id FROM lead_amenities WHERE amenity IN (?) GROUP BY lead_id HAVING COUNT(DISTINCT amenity) = ?)';
+            params.push(amenityFilters, amenityFilters.length);
         }
 
         // Status Filter
@@ -242,6 +407,7 @@ exports.getLeads = async (req, res) => {
         query += ` ORDER BY l.id DESC`;
 
         const [rows] = await pool.query(query, params);
+        await attachAmenities(rows);
         res.status(200).json({ success: true, data: rows });
     } catch (error) {
         console.error("Get Leads Error:", error);
@@ -257,53 +423,103 @@ exports.updateLead = async (req, res) => {
         const leadId = req.params.id;
 
         const allowedUpdates = [
-            'lead_name', 'project', 'profession', 'space_size_sqft',
+            'lead_name', 'project', 'profession', 'office_location', 'residential_location', 'village',
+            'price_range_min', 'price_range_max', 'bedroom_preference', 'commercial_type', 'category', 'space_size_sqft',
             'stage', 'client_meeting', 'site_visit', 'meeting_at_hq', 'status',
             'unmet_demand_reason', 'next_follow_up', 'note'
         ];
 
-        let updateFields = [];
-        let queryParams = [];
-
-        allowedUpdates.forEach(field => {
-            if (req.body[field] !== undefined) {
-                updateFields.push(`${field} = ?`);
-                queryParams.push(field === 'profession' && req.body[field] === '' ? null : req.body[field]);
-            }
-        });
-
-        if (updateFields.length === 0) {
-            return res.status(400).json({ message: 'Kono valid field pawa jayni update korar jonno.' });
-        }
-
-        let authCheckQuery = `SELECT * FROM leads WHERE id = ?`;
-        const [leadRows] = await pool.query(authCheckQuery, [leadId]);
-
-        if (leadRows.length === 0) {
-            return res.status(404).json({ message: 'Lead khuje pawa jayni.' });
-        }
-
+        const [leadRows] = await pool.query('SELECT * FROM leads WHERE id = ?', [leadId]);
+        if (leadRows.length === 0) return res.status(404).json({ message: 'Lead khuje pawa jayni.' });
         const targetLead = leadRows[0];
 
+        if (req.body.stage !== undefined && !LEAD_STAGES.includes(req.body.stage)) {
+            return res.status(400).json({ message: 'Invalid lead stage.' });
+        }
         if (req.body.profession != null && req.body.profession !== '' &&
             !isConfiguredProfession(req.body.profession) && req.body.profession !== targetLead.profession) {
             return res.status(400).json({ message: 'Please select a profession from the configured list.' });
         }
-        // The JSON configuration is authoritative for configured projects.
-        // Preserve unchanged legacy project/location values; ignore client location.
+
+        let requestedProject = targetLead.project;
+        let selectedProject = null;
         if (req.body.project !== undefined) {
-            const requestedProject = req.body.project || null;
+            requestedProject = req.body.project || null;
             if (requestedProject !== targetLead.project) {
-                const selectedProject = requestedProject ? getConfiguredProject(requestedProject) : null;
+                selectedProject = requestedProject ? getConfiguredProject(requestedProject) : null;
                 if (requestedProject && !selectedProject) return res.status(400).json({ message: 'Please select a configured project.' });
-                const projectFieldIndex = updateFields.findIndex(field => field === 'project = ?');
-                if (projectFieldIndex >= 0) queryParams[projectFieldIndex] = requestedProject;
-                else { updateFields.push('project = ?'); queryParams.push(requestedProject); }
-                updateFields.push('project_location = ?');
-                queryParams.push(selectedProject?.location || null);
-                updateFields.push('category = ?');
-                queryParams.push(['Residential', 'Commercial'].includes(selectedProject?.category) ? selectedProject.category : null);
             }
+        }
+
+        const requestedCategory = req.body.category !== undefined
+            ? (req.body.category || null)
+            : (req.body.project !== undefined && requestedProject !== targetLead.project
+                ? (['Residential', 'Commercial'].includes(selectedProject?.category) ? selectedProject.category : null)
+                : targetLead.category);
+        const categoryChanged = requestedCategory !== targetLead.category;
+        const bedroomPreference = requestedCategory === 'Residential'
+            ? (req.body.bedroom_preference !== undefined ? (req.body.bedroom_preference || null) : (categoryChanged ? null : targetLead.bedroom_preference))
+            : null;
+        const commercialType = requestedCategory === 'Commercial'
+            ? (req.body.commercial_type !== undefined ? (req.body.commercial_type || null) : (categoryChanged ? null : targetLead.commercial_type))
+            : null;
+
+        try {
+            validateCategoryFields(requestedCategory, bedroomPreference, commercialType);
+            for (const field of ['office_location', 'residential_location', 'village']) {
+                if (req.body[field] != null && (typeof req.body[field] !== 'string' || req.body[field].length > 150)) {
+                    throw new Error(`${field.replace(/_/g, ' ')} must be 150 characters or fewer.`);
+                }
+            }
+            const prices = validatePriceRange(
+                req.body.price_range_min !== undefined ? req.body.price_range_min : targetLead.price_range_min,
+                req.body.price_range_max !== undefined ? req.body.price_range_max : targetLead.price_range_max
+            );
+            if (req.body.price_range_min !== undefined) req.body.price_range_min = prices.min;
+            if (req.body.price_range_max !== undefined) req.body.price_range_max = prices.max;
+            if (req.body.amenities !== undefined) req.body.amenities = normalizeAmenities(req.body.amenities);
+        } catch (error) {
+            return res.status(400).json({ message: error.message });
+        }
+
+        let updateFields = [];
+        let queryParams = [];
+
+        const values = { ...req.body };
+        if (req.body.profession === '') values.profession = null;
+        if (req.body.project !== undefined && requestedProject !== targetLead.project) {
+            values.project = requestedProject;
+            values.project_location = selectedProject?.location || null;
+            if (req.body.category === undefined) values.category = requestedCategory;
+        }
+        if (req.body.category !== undefined || categoryChanged) values.category = requestedCategory;
+        if (req.body.bedroom_preference !== undefined || categoryChanged) values.bedroom_preference = bedroomPreference;
+        if (req.body.commercial_type !== undefined || categoryChanged) values.commercial_type = commercialType;
+
+        allowedUpdates.forEach(field => {
+            if (values[field] !== undefined) {
+                updateFields.push(`${field} = ?`);
+                queryParams.push(values[field]);
+            }
+        });
+
+        if (req.body.project !== undefined && requestedProject !== targetLead.project) {
+            updateFields.push('project_location = ?');
+            queryParams.push(selectedProject?.location || null);
+        }
+        if (requestedCategory !== targetLead.category && !updateFields.includes('category = ?')) {
+            updateFields.push('category = ?');
+            queryParams.push(requestedCategory);
+        }
+        if (categoryChanged && !updateFields.includes('bedroom_preference = ?')) {
+            updateFields.push('bedroom_preference = ?'); queryParams.push(bedroomPreference);
+        }
+        if (categoryChanged && !updateFields.includes('commercial_type = ?')) {
+            updateFields.push('commercial_type = ?'); queryParams.push(commercialType);
+        }
+
+        if (updateFields.length === 0 && req.body.amenities === undefined) {
+            return res.status(400).json({ message: 'Kono valid field pawa jayni update korar jonno.' });
         }
 
         if (req.user.role === 'SALES_MAN' && targetLead.sales_rep_id !== req.user.id) {
@@ -327,10 +543,26 @@ exports.updateLead = async (req, res) => {
             return res.status(403).json({ message: 'Access Denied: Ei lead ti apnar team er under e nei.' });
         }
 
-        let updateQuery = `UPDATE leads SET ${updateFields.join(', ')} WHERE id = ?`;
-        queryParams.push(leadId);
-
-        await pool.query(updateQuery, queryParams);
+        let updateQuery = null;
+        if (updateFields.length) {
+            updateQuery = `UPDATE leads SET ${updateFields.join(', ')} WHERE id = ?`;
+            queryParams.push(leadId);
+        }
+        const conn = await pool.getConnection();
+        try {
+            await conn.beginTransaction();
+            if (updateQuery) await conn.query(updateQuery, queryParams);
+            if (req.body.amenities !== undefined) {
+                await conn.query('DELETE FROM lead_amenities WHERE lead_id = ?', [leadId]);
+                await addAmenities(conn, leadId, req.body.amenities);
+            }
+            await conn.commit();
+        } catch (error) {
+            await conn.rollback();
+            throw error;
+        } finally {
+            conn.release();
+        }
 
         if (req.body.next_follow_up !== undefined || req.body.stage !== undefined || req.body.status !== undefined) {
             const [current] = await pool.query('SELECT next_follow_up, status FROM leads WHERE id = ?', [leadId]);

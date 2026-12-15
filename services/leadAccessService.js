@@ -27,7 +27,7 @@ async function assertLeadAccess(leadId, user) {
     // Head reassigns a rep away from this Team Lead mid-day, access to that
     // rep's leads (old ones included) is revoked immediately on the next request,
     // with no stale-permission window.
-    if (user.role === 'TEAM_LEAD' && lead.rep_team_lead_id !== user.id) {
+    if (user.role === 'TEAM_LEAD' && lead.sales_rep_id !== user.id && lead.rep_team_lead_id !== user.id) {
         return { ok: false, code: 403, message: 'Access Denied: Ei lead ti apnar team er under e nei.' };
     }
 

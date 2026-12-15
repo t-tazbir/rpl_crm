@@ -30,13 +30,11 @@ app.use(cors({
 app.use(express.json());
 app.use(cookieParser()); // Bug #6 fix — parses the HttpOnly auth cookie into req.cookies
 
+// Role-aware page routes precede static serving, leaving /api routes separate.
+app.use(require('./routes/frontendRoutes'));
+
 // 1. Serve Static Frontend Files from 'public' folder
 app.use(express.static(path.join(__dirname, 'public')));
-
-// 2. Root Route -> Direct redirect to Login Page
-app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'login.html'));
-});
 
 // 3. API Routes Pipeline
 const authRoutes = require('./routes/authRoutes');

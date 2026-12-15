@@ -18,6 +18,7 @@ All endpoints are mounted by `server.js`. Unless called out as public, they requ
 | Method/path | Access | Purpose / inputs |
 |---|---|---|
 | GET `/` | Authenticated | Role-scoped lead list; query filters are defined in `leadController.getLeads` |
+| GET `/business/:leadId` | Authenticated + shared lead access | Full lead details by public business ID: lead, contacts, amenities, chronological activities, and reminder history |
 | POST `/` | Authenticated | Create lead; lead fields and primary phone |
 | PUT `/:id` | Authenticated + object scope | Update allowlisted lead fields |
 | PUT `/:leadId/transfer` | DD_ED, CLUSTER_HEAD + controller scope | Transfer to Sales Man; target owner in body |
@@ -65,3 +66,9 @@ All endpoints are mounted by `server.js`. Unless called out as public, they requ
 | DELETE `/:id` | Authenticated + owner check | Delete own task |
 
 Successful list/read responses commonly use `{success,data}`; mutation and error bodies often use `{message}`. Dashboard and other endpoints have custom response shapes. There is no OpenAPI contract in the repository.
+
+## Enhanced lead fields (migration required)
+
+`POST /api/leads`, `PUT /api/leads/:id`, and `GET /api/leads` now accept/return `office_location`, `residential_location`, `village`, `category`, `bedroom_preference`, `commercial_type`, `price_range_min`, `price_range_max`, and `amenities`. Stage accepts `Lead`, `Prospect`, `High Prospect`, `Priority`, `High Priority`, or `Won`. Prices are nonnegative with at most two fractional digits and minimum must not exceed maximum. Category-specific fields are checked against their allowlists and stale values are cleared when category changes. Amenities are an array of allowlisted strings; duplicates are collapsed on write.
+
+List filter parameters include `category`, `bedroom_preference`, `commercial_type`, `office_location`, `residential_location`, `budget_min`, `budget_max`, and repeatable or comma-delimited `amenities`. A budget filter selects overlapping stored ranges. Selecting multiple amenities requires every selected amenity. Existing role-based lead scoping still applies before these filters.

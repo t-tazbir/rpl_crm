@@ -8,6 +8,7 @@ node_modules/
 
 # Local database exports and backups (do not commit user/sample data)
 /rpl_crm.sql
+/rpl_crm_local.sql
 *.sql.gz
 *.dump
 *.bak

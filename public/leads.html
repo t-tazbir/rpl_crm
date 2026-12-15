@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="/css/sales-layout.css" rel="stylesheet">
 
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
@@ -26,14 +27,13 @@
   }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="js/toast.js"></script>
+<script src="/js/toast.js"></script>
 
 <style>
   html, body { background: #F6F7F9; }
   body { font-family: 'Inter', ui-sans-serif, sans-serif; }
   .font-display { font-family: 'Fraunces', ui-serif, serif; font-variation-settings: 'opsz' 40; }
   .chart-box { position: relative; width: 100%; }
-  #sidenav { transition: transform 300ms ease; }
   .tab-panel { animation: fadeUp 280ms ease both; }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
   a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
@@ -41,8 +41,6 @@
   }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-thumb { background: #D8DCE3; border-radius: 8px; }
-  .nav-item[data-active="true"] { background: #16213A; color: #fff; }
-  .nav-item[data-active="true"] .nav-dot { background: #C9A15A; }
   details > summary { cursor: pointer; list-style: none; }
   details > summary::-webkit-details-marker { display: none; }
 
@@ -64,91 +62,15 @@
 </head>
 <body class="bg-paper text-[#1B2130] min-h-screen">
 
-<div id="overlay" class="fixed inset-0 bg-slate-900/50 z-30 hidden" onclick="closeSidenav()"></div>
-
 <div class="md:flex md:h-screen">
-
-  <!-- SIDENAV -->
-  <!-- UI fix: md:h-screen + md:overflow-y-auto makes the sidebar its own fixed-height,
-       independently-scrolling panel instead of stretching with main content (the old
-       md:static behavior let the sidebar grow as tall as the page, pushing the profile
-       card at the bottom far out of view on tall pages). -->
-  <aside id="sidenav" class="fixed inset-y-0 left-0 z-40 w-72 -translate-x-full bg-ink text-white flex flex-col justify-between md:static md:translate-x-0 md:w-64 md:shrink-0 md:h-screen md:overflow-y-auto">
-    <div>
-      <div class="px-6 py-6 border-b border-white/10 flex items-center justify-between">
-        <div>
-          <p class="text-[11px] uppercase tracking-[0.18em] text-gold font-semibold">Rangs Properties Ltd</p>
-          <h1 class="font-display text-xl font-semibold mt-1 leading-tight">My<br>Dashboard</h1>
-        </div>
-        <button onclick="closeSidenav()" class="md:hidden text-white/60 hover:text-white p-1" aria-label="Close menu">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <nav class="p-4 space-y-1" id="navList">
-        <button class="nav-item w-full flex items-center justify-between text-left px-4 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 transition" data-tab="today" onclick="switchTab('today')">
-          <span class="flex items-center gap-3">
-            <span class="nav-dot w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 3v3M16 3v3"/></svg>
-            <span class="text-sm font-medium">Today's Follow-ups</span>
-          </span>
-          <span id="badgeToday" class="hidden text-[10px] font-bold bg-gold text-ink rounded-full px-1.5 py-0.5 min-w-[18px] text-center"></span>
-        </button>
-        <button class="nav-item w-full flex items-center gap-3 text-left px-4 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 transition" data-tab="leads" onclick="switchTab('leads')">
-          <span class="nav-dot w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-          <span class="text-sm font-medium">My Leads</span>
-        </button>
-        <button class="nav-item w-full flex items-center justify-between text-left px-4 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 transition" data-tab="stale" onclick="switchTab('stale')">
-          <span class="flex items-center gap-3">
-            <span class="nav-dot w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 9v4m0 4h.01M10.3 3.9 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
-            <span class="text-sm font-medium">Stale Leads</span>
-          </span>
-          <span id="badgeStale" class="hidden text-[10px] font-bold bg-brand-rose text-white rounded-full px-1.5 py-0.5 min-w-[18px] text-center"></span>
-        </button>
-        <button class="nav-item w-full flex items-center gap-3 text-left px-4 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 transition" data-tab="todo" onclick="switchTab('todo')">
-          <span class="nav-dot w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          <span class="text-sm font-medium">To-Do</span>
-        </button>
-        <button class="nav-item w-full flex items-center gap-3 text-left px-4 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 transition" data-tab="performance" onclick="switchTab('performance')">
-          <span class="nav-dot w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 15l4-6 3 3 5-7"/></svg>
-          <span class="text-sm font-medium">My Performance</span>
-        </button>
-        <button class="nav-item w-full flex items-center gap-3 text-left px-4 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 transition" data-tab="profile" onclick="switchTab('profile')">
-          <span class="nav-dot w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-          <span class="text-sm font-medium">My Profile</span>
-        </button>
-      </nav>
-    </div>
-
-    <div class="p-4 border-t border-white/10">
-      <button onclick="switchTab('profile')" class="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/5 transition text-left mb-2">
-        <img id="sidebarAvatar" src="" class="w-9 h-9 rounded-full object-cover border border-white/10 hidden">
-        <div id="sidebarAvatarFallback" class="w-9 h-9 rounded-full bg-gold text-ink font-display font-semibold flex items-center justify-center text-sm shrink-0"></div>
-        <div class="min-w-0">
-          <p id="sidebarUserName" class="text-sm font-medium text-white truncate"></p>
-          <p id="sidebarUserRole" class="text-xs text-slate-400 truncate"></p>
-        </div>
-      </button>
-      <button onclick="logout()" class="w-full bg-white/5 hover:bg-brand-rose/90 hover:text-white text-slate-300 py-2 rounded-lg text-sm font-medium transition">Logout</button>
-    </div>
-  </aside>
+  <div id="salesSidebarMount"></div>
 
   <!-- MAIN -->
   <!-- UI fix: md:h-screen + md:overflow-y-auto makes main content scroll independently
        of the sidebar, so the sidebar never gets pushed around by tall page content. -->
   <main class="flex-1 min-w-0 md:h-screen md:overflow-y-auto">
-    <header class="md:hidden sticky top-0 z-20 bg-white border-b border-hair px-4 py-3 flex items-center justify-between">
-      <button onclick="openSidenav()" class="p-1.5 -ml-1.5 text-ink" aria-label="Open menu">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </button>
-      <p class="font-display text-sm font-semibold text-ink">Rangs — My Dashboard</p>
-      <div class="w-7"></div>
-    </header>
+    <div id="salesNavbarMount"></div>
+    <script src="/js/sales-layout.js"></script>
 
     <div class="px-4 sm:px-6 lg:px-10 py-6 lg:py-8 max-w-6xl mx-auto space-y-6">
 
@@ -184,7 +106,10 @@
             <option value="">All Stages</option>
             <option value="Lead">Lead</option>
             <option value="Prospect">Prospect</option>
+            <option value="High Prospect">High Prospect</option>
             <option value="Priority">Priority</option>
+            <option value="High Priority">High Priority</option>
+            <option value="Won">Won</option>
           </select>
           <select id="filterStatus" class="px-3 py-2 border border-hair rounded-lg text-sm">
             <option value="">All Statuses</option>
@@ -193,6 +118,21 @@
             <option value="Lost">Lost</option>
             <option value="On Hold">On Hold</option>
           </select>
+          <select id="filterCategory" class="px-3 py-2 border border-hair rounded-lg text-sm"><option value="">All Categories</option><option>Residential</option><option>Commercial</option></select>
+          <details class="basis-full border border-hair rounded-lg px-3 py-2 text-sm">
+            <summary class="text-xs font-semibold text-slate-500 uppercase tracking-wide">More requirements filters</summary>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-3">
+              <select id="filterBedroom" class="px-3 py-2 border border-hair rounded-lg"><option value="">Any Bedroom Preference</option><option>Studio Apartment</option><option>2BHK</option><option>3BHK</option><option>4BHK</option><option>5BHK Duplex</option><option>5BHK Simplex</option></select>
+              <select id="filterCommercial" class="px-3 py-2 border border-hair rounded-lg"><option value="">Any Commercial Type</option><option>Rental</option><option>Office</option><option>Restaurant</option><option>Cafe</option></select>
+              <input id="filterOfficeLocation" placeholder="Office location" class="px-3 py-2 border border-hair rounded-lg">
+              <input id="filterResidentialLocation" placeholder="Residential location" class="px-3 py-2 border border-hair rounded-lg">
+              <input id="filterBudgetMin" type="number" min="0" step="0.01" placeholder="Budget from (BDT)" class="px-3 py-2 border border-hair rounded-lg">
+              <input id="filterBudgetMax" type="number" min="0" step="0.01" placeholder="Budget to (BDT)" class="px-3 py-2 border border-hair rounded-lg">
+              <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-600">
+                <label><input type="checkbox" class="filter-amenity accent-gold" value="Swimming Pool"> Swimming Pool</label><label><input type="checkbox" class="filter-amenity accent-gold" value="Gym"> Gym</label><label><input type="checkbox" class="filter-amenity accent-gold" value="Trace"> Trace</label><label><input type="checkbox" class="filter-amenity accent-gold" value="Play Ground"> Play Ground</label><label><input type="checkbox" class="filter-amenity accent-gold" value="BBQ Place"> BBQ Place</label><label><input type="checkbox" class="filter-amenity accent-gold" value="Lounge"> Lounge</label><label><input type="checkbox" class="filter-amenity accent-gold" value="EV Charging Dock"> EV Charging Dock</label>
+              </div>
+            </div>
+          </details>
           <button onclick="loadLeads()" class="px-4 py-2 bg-ink text-white rounded-lg text-sm font-semibold hover:bg-ink2 transition">Filter</button>
         </div>
         <div id="leadsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -344,40 +284,53 @@
       <h3 class="font-display text-lg font-semibold text-ink">Create New Lead</h3>
       <button onclick="closeModal('createModal')" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
     </div>
-    <form id="createForm" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm px-6 py-4 overflow-y-auto flex-1">
-      <div><label class="block font-medium text-slate-700 mb-1">Lead Name *</label><input id="c_lead_name" required class="w-full px-3 py-2 border border-hair rounded-lg"></div>
-      <div><label class="block font-medium text-slate-700 mb-1">Profession</label><select id="c_profession" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Select Profession (optional)</option></select></div>
-      <div><label class="block font-medium text-slate-700 mb-1">Phone Number *</label><input id="c_lead_phone" required placeholder="017xxxxxxxx" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
-      <div><label class="block font-medium text-slate-700 mb-1">Source</label>
-        <select id="c_source" class="w-full px-3 py-2 border border-hair rounded-lg">
-          <option value="DSI">DSI</option><option value="Hotline">Hotline</option><option value="DM">DM</option><option value="Internal Ref">Internal Ref</option>
-        </select>
-      </div>
-      <div><label class="block font-medium text-slate-700 mb-1">Project</label><select id="c_project" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Loading projects...</option></select></div>
-      <div><label class="block font-medium text-slate-700 mb-1">Location</label><input id="c_project_location" readonly class="w-full px-3 py-2 border border-hair rounded-lg bg-slate-50"></div>
-      <div><label class="block font-medium text-slate-700 mb-1">Category</label>
-        <select id="c_category" disabled class="w-full px-3 py-2 border border-hair rounded-lg bg-slate-50"><option value="">Select a project</option><option value="Residential">Residential</option><option value="Commercial">Commercial</option></select>
-      </div>
-      <div><label class="block font-medium text-slate-700 mb-1">Space (sqft)</label><input type="number" step="0.01" id="c_space_size_sqft" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
-      <div><label class="block font-medium text-slate-700 mb-1">Stage</label>
-        <select id="c_stage" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="Lead">Lead</option><option value="Prospect">Prospect</option><option value="Priority">Priority</option></select>
-      </div>
-      <div><label class="block font-medium text-slate-700 mb-1">Next Follow-up</label><input type="datetime-local" id="c_next_follow_up" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
-
-      <details class="md:col-span-2 border border-hair rounded-lg px-3 py-2">
-        <summary class="text-xs font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1">Additional Info (optional) <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
-        <div class="mt-3">
-          <label class="block font-medium text-slate-700 mb-1">Spouse Name</label>
-          <input id="c_spouse_name" class="w-full px-3 py-2 border border-hair rounded-lg">
-          <p class="text-xs text-slate-400 mt-1">Spouse phone numbers can be added after the lead is created (Edit → Additional Info).</p>
-        </div>
-      </details>
-
-      <div class="md:col-span-2"><label class="block font-medium text-slate-700 mb-1">Note</label><textarea id="c_note" rows="2" class="w-full px-3 py-2 border border-hair rounded-lg"></textarea></div>
+    <form id="createForm" class="space-y-5 text-sm px-6 py-4 overflow-y-auto flex-1">
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <h4 class="md:col-span-2 text-xs font-bold uppercase tracking-wide text-slate-500">1. Lead Information</h4>
+        <div><label class="block font-medium text-slate-700 mb-1">Lead Name <span class="text-rose-600">*</span></label><input id="c_lead_name" required maxlength="150" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Phone Number <span class="text-rose-600">*</span></label><input id="c_lead_phone" required maxlength="20" placeholder="017xxxxxxxx" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Profession</label><select id="c_profession" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Select Profession (optional)</option></select></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Source</label><select id="c_source" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="DSI">DSI</option><option value="Hotline">Hotline</option><option value="DM">DM</option><option value="Internal Ref">Internal Ref</option></select></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Project</label><select id="c_project" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Loading projects...</option></select></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Project Location</label><input id="c_project_location" readonly class="w-full px-3 py-2 border border-hair rounded-lg bg-slate-50"></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Spouse Name</label><input id="c_spouse_name" maxlength="150" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+      </section>
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-hair pt-4">
+        <h4 class="md:col-span-2 text-xs font-bold uppercase tracking-wide text-slate-500">2. Lead Classification</h4>
+        <div><label class="block font-medium text-slate-700 mb-1">Stage</label><select id="c_stage" class="w-full px-3 py-2 border border-hair rounded-lg"><option>Lead</option><option>Prospect</option><option>High Prospect</option><option>Priority</option><option>High Priority</option><option>Won</option></select></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Category</label><select id="c_category" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Select category</option><option>Residential</option><option>Commercial</option></select></div>
+      </section>
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-hair pt-4">
+        <h4 class="md:col-span-2 text-xs font-bold uppercase tracking-wide text-slate-500">3. Location Information</h4>
+        <div><label class="block font-medium text-slate-700 mb-1">Office Location</label><input id="c_office_location" maxlength="150" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Residential Location</label><input id="c_residential_location" maxlength="150" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Village</label><input id="c_village" maxlength="150" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+      </section>
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-hair pt-4">
+        <h4 class="md:col-span-2 text-xs font-bold uppercase tracking-wide text-slate-500">4. Property Requirements</h4>
+        <div id="c_bedroom_wrap" class="hidden"><label class="block font-medium text-slate-700 mb-1">Bedroom Preference</label><select id="c_bedroom_preference" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Select preference</option><option>Studio Apartment</option><option>2BHK</option><option>3BHK</option><option>4BHK</option><option>5BHK Duplex</option><option>5BHK Simplex</option></select></div>
+        <div id="c_commercial_wrap" class="hidden"><label class="block font-medium text-slate-700 mb-1">Commercial Type</label><select id="c_commercial_type" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Select type</option><option>Rental</option><option>Office</option><option>Restaurant</option><option>Cafe</option></select></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Space (sqft)</label><input type="number" min="0" step="0.01" id="c_space_size_sqft" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+      </section>
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-hair pt-4">
+        <h4 class="md:col-span-2 text-xs font-bold uppercase tracking-wide text-slate-500">5. Budget Information <span class="font-normal normal-case">(BDT)</span></h4>
+        <div><label class="block font-medium text-slate-700 mb-1">Minimum Price</label><input id="c_price_min" type="number" min="0" step="0.01" inputmode="decimal" class="w-full px-3 py-2 border border-hair rounded-lg" placeholder="Optional"></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Maximum Price</label><input id="c_price_max" type="number" min="0" step="0.01" inputmode="decimal" class="w-full px-3 py-2 border border-hair rounded-lg" placeholder="Optional"></div>
+        <p id="c_budget_error" class="hidden md:col-span-2 text-xs text-rose-600" role="alert"></p>
+      </section>
+      <section class="border-t border-hair pt-4">
+        <h4 class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-3">6. Amenities</h4>
+        <div id="c_amenities" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+      </section>
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-hair pt-4">
+        <h4 class="md:col-span-2 text-xs font-bold uppercase tracking-wide text-slate-500">7. Follow-up Information</h4>
+        <div><label class="block font-medium text-slate-700 mb-1">Next Follow-up</label><input type="datetime-local" id="c_next_follow_up" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Note</label><textarea id="c_note" rows="2" class="w-full px-3 py-2 border border-hair rounded-lg"></textarea></div>
+      </section>
     </form>
     <div class="flex justify-end gap-2 px-6 py-4 border-t border-hair shrink-0">
       <button type="button" onclick="closeModal('createModal')" class="px-4 py-2 bg-slate-100 rounded-lg text-sm">Cancel</button>
-      <button type="submit" form="createForm" class="px-4 py-2 bg-ink text-white rounded-lg text-sm font-semibold hover:bg-ink2">Save Lead</button>
+      <button id="createSubmitButton" type="submit" form="createForm" class="px-4 py-2 bg-ink text-white rounded-lg text-sm font-semibold hover:bg-ink2">Save Lead</button>
     </div>
   </div>
 </div>
@@ -407,9 +360,18 @@
         <div><label class="block font-medium text-slate-700 mb-1">Profession</label><select id="e_profession" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Select Profession (optional)</option></select></div>
         <div><label class="block font-medium text-slate-700 mb-1">Project</label><select id="e_project" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Loading projects...</option></select></div>
         <div><label class="block font-medium text-slate-700 mb-1">Location</label><input id="e_project_location" readonly class="w-full px-3 py-2 border border-hair rounded-lg bg-slate-50"></div>
-        <div><label class="block font-medium text-slate-700 mb-1">Category</label><select id="e_category" disabled class="w-full px-3 py-2 border border-hair rounded-lg bg-slate-50"><option value="">Select a project</option><option value="Residential">Residential</option><option value="Commercial">Commercial</option></select></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Category</label><select id="e_category" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Select category</option><option>Residential</option><option>Commercial</option></select></div>
+        <div id="e_bedroom_wrap" class="hidden"><label class="block font-medium text-slate-700 mb-1">Bedroom Preference</label><select id="e_bedroom_preference" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Select preference</option><option>Studio Apartment</option><option>2BHK</option><option>3BHK</option><option>4BHK</option><option>5BHK Duplex</option><option>5BHK Simplex</option></select></div>
+        <div id="e_commercial_wrap" class="hidden"><label class="block font-medium text-slate-700 mb-1">Commercial Type</label><select id="e_commercial_type" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="">Select type</option><option>Rental</option><option>Office</option><option>Restaurant</option><option>Cafe</option></select></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Office Location</label><input id="e_office_location" maxlength="150" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Residential Location</label><input id="e_residential_location" maxlength="150" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Village</label><input id="e_village" maxlength="150" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Minimum Price (BDT)</label><input id="e_price_min" type="number" min="0" step="0.01" inputmode="decimal" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+        <div><label class="block font-medium text-slate-700 mb-1">Maximum Price (BDT)</label><input id="e_price_max" type="number" min="0" step="0.01" inputmode="decimal" class="w-full px-3 py-2 border border-hair rounded-lg"></div>
+        <div id="e_amenities_wrap" class="md:col-span-2"><label class="block font-medium text-slate-700 mb-2">Required Amenities</label><div id="e_amenities" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div></div>
+        <div id="e_budget_error" class="hidden md:col-span-2 text-xs text-rose-600" role="alert"></div>
         <div><label class="block font-medium text-slate-700 mb-1">Stage</label>
-          <select id="e_stage" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="Lead">Lead</option><option value="Prospect">Prospect</option><option value="Priority">Priority</option></select>
+          <select id="e_stage" class="w-full px-3 py-2 border border-hair rounded-lg"><option>Lead</option><option>Prospect</option><option>High Prospect</option><option>Priority</option><option>High Priority</option><option>Won</option></select>
         </div>
         <div><label class="block font-medium text-slate-700 mb-1">Status</label>
           <select id="e_status" class="w-full px-3 py-2 border border-hair rounded-lg"><option value="Active">Active</option><option value="Converted">Converted</option><option value="Lost">Lost</option><option value="On Hold">On Hold</option></select>
@@ -572,7 +534,9 @@
     const project = projectConfig.find(item => item.name === document.getElementById(selectId).value);
     document.getElementById(locationId).value = project?.location || '';
     const categoryId = selectId === 'c_project' ? 'c_category' : 'e_category';
-    document.getElementById(categoryId).value = ['Residential', 'Commercial'].includes(project?.category) ? project.category : '';
+    const suggestedCategory = ['Residential', 'Commercial'].includes(project?.category) ? project.category : '';
+    if (suggestedCategory) document.getElementById(categoryId).value = suggestedCategory;
+    updateCategoryFields(selectId === 'c_project' ? 'c' : 'e');
   }
   function setEditProject(lead) {
     const select = document.getElementById('e_project');
@@ -584,9 +548,33 @@
     document.getElementById('e_category').value = known && ['Residential', 'Commercial'].includes(projectConfig.find(p => p.name === lead.project)?.category)
       ? projectConfig.find(p => p.name === lead.project).category
       : (lead.category || '');
+    updateCategoryFields('e');
   }
   document.getElementById('c_project').addEventListener('change', () => setProjectLocation('c_project', 'c_project_location'));
   document.getElementById('e_project').addEventListener('change', () => setProjectLocation('e_project', 'e_project_location'));
+  function updateCategoryFields(prefix) {
+    const category = document.getElementById(`${prefix}_category`).value;
+    const residential = category === 'Residential';
+    const commercial = category === 'Commercial';
+    document.getElementById(`${prefix}_bedroom_wrap`).classList.toggle('hidden', !residential);
+    document.getElementById(`${prefix}_commercial_wrap`).classList.toggle('hidden', !commercial);
+    if (!residential) document.getElementById(`${prefix}_bedroom_preference`).value = '';
+    if (!commercial) document.getElementById(`${prefix}_commercial_type`).value = '';
+  }
+  document.getElementById('c_category').addEventListener('change', () => updateCategoryFields('c'));
+  document.getElementById('e_category').addEventListener('change', () => updateCategoryFields('e'));
+  const AMENITY_OPTIONS = ['Swimming Pool', 'Gym', 'Trace', 'Play Ground', 'BBQ Place', 'Lounge', 'EV Charging Dock'];
+  function renderAmenityChoices(containerId, prefix, selected = []) {
+    document.getElementById(containerId).innerHTML = AMENITY_OPTIONS.map((name, index) => `
+      <label class="flex items-center gap-2 rounded-lg border border-hair px-3 py-2 text-xs text-slate-600">
+        <input type="checkbox" name="${prefix}_amenity" value="${escapeHtml(name)}" ${selected.includes(name) ? 'checked' : ''} class="accent-gold">
+        <span>${escapeHtml(name)}</span>
+      </label>`).join('');
+  }
+  function selectedAmenities(containerId) {
+    return [...document.querySelectorAll(`#${containerId} input:checked`)].map(input => input.value);
+  }
+  renderAmenityChoices('c_amenities', 'c');
   loadProjectOptions();
 
   // Bug #6 fix: every API call goes through this wrapper so `credentials: 'include'`
@@ -665,20 +653,42 @@
     profile:     { eyebrow: 'Profile',     title: 'My Profile',         subtitle: 'Photo, contact info, and security' },
   };
 
-  function switchTab(tab) {
+  const TAB_URLS = {
+    today: '/todaysfollowup', leads: '/leads', stale: '/staleleads',
+    todo: '/mytodos', performance: '/myperform', profile: '/myprofile'
+  };
+  function tabForPath(pathname) {
+    return Object.keys(TAB_URLS).find(tab => TAB_URLS[tab] === pathname) || 'today';
+  }
+
+  function switchTab(tab, updateUrl = true) {
     Object.keys(TAB_META).forEach(t => {
       document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
       const btn = document.querySelector(`.nav-item[data-tab="${t}"]`);
-      btn.dataset.active = (t === tab) ? 'true' : 'false';
-      btn.classList.toggle('text-slate-300', t !== tab);
+      if (btn) {
+        btn.dataset.active = (t === tab) ? 'true' : 'false';
+        btn.classList.toggle('text-slate-300', t !== tab);
+        if (t === tab) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
+      }
     });
     const meta = TAB_META[tab];
     document.getElementById('pageEyebrow').textContent = meta.eyebrow;
     document.getElementById('pageTitle').textContent = meta.title;
     document.getElementById('pageSubtitle').textContent = meta.subtitle;
+    if (updateUrl && TAB_URLS[tab] && location.pathname !== TAB_URLS[tab]) history.pushState({ salesTab: tab }, '', TAB_URLS[tab]);
     closeSidenav();
     if (tab === 'performance' && myStats) renderCharts();
   }
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('[data-route-link]');
+    if (!link) return;
+    const tab = tabForPath(new URL(link.href, location.origin).pathname);
+    if (!TAB_URLS[tab]) return;
+    event.preventDefault();
+    switchTab(tab, true);
+  });
+  window.addEventListener('popstate', () => switchTab(tabForPath(location.pathname), false));
 
   // ---------- Helpers ----------
 
@@ -717,6 +727,30 @@
     if (!d) return 'Invalid date';
     return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   }
+  const bdtFormatter = new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', maximumFractionDigits: 2 });
+  function formatBdt(value) { return value == null || value === '' ? '' : bdtFormatter.format(Number(value)); }
+  function leadRequirements(lead) {
+    const locations = [
+      lead.office_location ? `Office: ${escapeHtml(lead.office_location)}` : '',
+      lead.residential_location ? `Residential: ${escapeHtml(lead.residential_location)}` : '',
+      lead.village ? `Village: ${escapeHtml(lead.village)}` : ''
+    ].filter(Boolean);
+    const property = [
+      lead.category ? `Category: ${escapeHtml(lead.category)}` : '',
+      lead.category === 'Residential' && lead.bedroom_preference ? `Bedrooms: ${escapeHtml(lead.bedroom_preference)}` : '',
+      lead.category === 'Commercial' && lead.commercial_type ? `Type: ${escapeHtml(lead.commercial_type)}` : ''
+    ].filter(Boolean);
+    const budget = lead.price_range_min != null || lead.price_range_max != null
+      ? `${lead.price_range_min != null ? formatBdt(lead.price_range_min) : 'No minimum'} – ${lead.price_range_max != null ? formatBdt(lead.price_range_max) : 'No maximum'}` : '';
+    const amenities = Array.isArray(lead.amenities) ? lead.amenities : [];
+    if (!locations.length && !property.length && !budget && !amenities.length) return '';
+    return `<div class="mt-2 rounded-lg bg-slate-50 border border-hair p-2.5 space-y-1.5">
+      ${locations.length ? `<p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Customer Location</p><p class="text-xs text-slate-600">${locations.join(' · ')}</p>` : ''}
+      ${property.length ? `<p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Property Requirements</p><p class="text-xs text-slate-600">${property.join(' · ')}</p>` : ''}
+      ${budget ? `<p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Budget</p><p class="text-xs text-slate-600">${budget}</p>` : ''}
+      ${amenities.length ? `<p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Required Amenities</p><div class="flex flex-wrap gap-1">${amenities.map(a => `<span class="rounded-full bg-white border border-hair px-2 py-0.5 text-[10px] text-slate-600">${escapeHtml(a)}</span>`).join('')}</div>` : ''}
+    </div>`;
+  }
 
   function daysAgo(v) {
     if (!v) return null;
@@ -724,7 +758,7 @@
     if (!d) return null;
     return Math.floor((Date.now() - d.getTime()) / 86400000);
   }
-  const STAGE_COLOR = { Lead: 'bg-indigo-100 text-indigo-700', Prospect: 'bg-amber-100 text-amber-700', Priority: 'bg-rose-100 text-rose-700' };
+  const STAGE_COLOR = { Lead: 'bg-indigo-100 text-indigo-700', Prospect: 'bg-amber-100 text-amber-700', 'High Prospect': 'bg-orange-100 text-orange-700', Priority: 'bg-rose-100 text-rose-700', 'High Priority': 'bg-red-100 text-red-700', Won: 'bg-emerald-100 text-emerald-700' };
   // Fix HIGH-06: Backend may return status in varied casing (e.g. "LOST", "Lost", "lost").
   // Normalise to Title Case before lookup so the color map always matches.
   const STATUS_COLOR = { Active: 'bg-emerald-100 text-emerald-700', Converted: 'bg-emerald-600 text-white', Lost: 'bg-slate-200 text-slate-600', 'On Hold': 'bg-amber-100 text-amber-700' };
@@ -801,10 +835,10 @@
 
     // Fix CRITICAL-01: All user-supplied fields escaped before insertion into innerHTML.
     return `
-      <div class="bg-white rounded-xl shadow-card border border-hair p-4 flex flex-col gap-2">
+      <div class="lead-card bg-white rounded-xl shadow-card border border-hair p-4 flex flex-col gap-2 cursor-pointer transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-gold" tabindex="0" role="link" data-lead-url="/leads/${encodeURIComponent(lead.lead_id)}" aria-label="Open details for ${escapeHtml(lead.lead_name)}">
         <div class="flex justify-between items-start gap-2">
           <div class="min-w-0">
-            <p class="font-display text-base font-semibold text-ink truncate">${escapeHtml(lead.lead_name)}</p>
+            <a href="/leads/${encodeURIComponent(lead.lead_id)}" class="font-display text-base font-semibold text-ink truncate hover:underline">${escapeHtml(lead.lead_name)}</a>
             <p class="text-xs text-slate-400 font-mono">${escapeHtml(lead.lead_id)}</p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
@@ -828,6 +862,7 @@
         </div>
         ${lead.project ? `<p class="text-xs text-slate-400">${escapeHtml(lead.project)}${lead.project_location ? ` · ${escapeHtml(lead.project_location)}` : ''}${lead.category ? ` · ${escapeHtml(lead.category)}` : ''}</p>` : ''}
         ${lead.profession ? `<p class="text-xs text-slate-500">${escapeHtml(lead.profession)}</p>` : ''}
+        ${leadRequirements(lead)}
       </div>`;
   }
 
@@ -835,12 +870,27 @@
   // One listener on the document handles all dynamically rendered lead cards.
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action][data-lead-id]');
-    if (!btn) return;
-    const id = parseInt(btn.dataset.leadId, 10);
-    const lead = leadMap.get(id);
-    if (!lead) return;
-    if (btn.dataset.action === 'edit') openEditModal(lead);
-    if (btn.dataset.action === 'journey') openJourneyModal(lead);
+    if (btn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const id = parseInt(btn.dataset.leadId, 10);
+      const lead = leadMap.get(id);
+      if (!lead) return;
+      if (btn.dataset.action === 'edit') openEditModal(lead);
+      if (btn.dataset.action === 'journey') openJourneyModal(lead);
+      return;
+    }
+    const card = e.target.closest('[data-lead-url]');
+    if (!card || e.target.closest('a, button, input, select, textarea, [role="button"]')) return;
+    window.location.assign(card.dataset.leadUrl);
+  });
+  document.addEventListener('keydown', (e) => {
+    const card = e.target.closest('[data-lead-url]');
+    if (!card || e.target.closest('a, button, input, select, textarea, [role="button"]')) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      window.location.assign(card.dataset.leadUrl);
+    }
   });
 
   // Fix HIGH-05: Safe JSON parse — if the server returns an HTML error page (e.g. a
@@ -953,10 +1003,26 @@
     const search = document.getElementById('filterSearch').value.trim();
     const stage = document.getElementById('filterStage').value;
     const status = document.getElementById('filterStatus').value;
+    const category = document.getElementById('filterCategory').value;
+    const bedroom = document.getElementById('filterBedroom').value;
+    const commercial = document.getElementById('filterCommercial').value;
+    const officeLocation = document.getElementById('filterOfficeLocation').value.trim();
+    const residentialLocation = document.getElementById('filterResidentialLocation').value.trim();
+    const budgetMin = document.getElementById('filterBudgetMin').value;
+    const budgetMax = document.getElementById('filterBudgetMax').value;
+    const amenities = [...document.querySelectorAll('.filter-amenity:checked')].map(input => input.value);
     const teamMember = document.getElementById('filterTeamMember').value;
     if (search) params.set('search', search);
     if (stage) params.set('stage', stage);
     if (status) params.set('status', status);
+    if (category) params.set('category', category);
+    if (bedroom) params.set('bedroom_preference', bedroom);
+    if (commercial) params.set('commercial_type', commercial);
+    if (officeLocation) params.set('office_location', officeLocation);
+    if (residentialLocation) params.set('residential_location', residentialLocation);
+    if (budgetMin) params.set('budget_min', budgetMin);
+    if (budgetMax) params.set('budget_max', budgetMax);
+    amenities.forEach(amenity => params.append('amenities', amenity));
     // Only meaningful for TEAM_LEAD (the dropdown is hidden/empty otherwise).
     // Server re-validates this is actually one of the caller's own reports
     // before honoring it — see leadController.getLeads — so there's nothing
@@ -982,10 +1048,28 @@
   document.getElementById('filterSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadLeads(); });
 
   // ---------- Create Lead ----------
-  function openCreateModal() { document.getElementById('createForm').reset(); document.getElementById('c_project_location').value = ''; openModal('createModal'); }
+  function openCreateModal() {
+    document.getElementById('createForm').reset();
+    document.getElementById('c_project_location').value = '';
+    document.getElementById('c_budget_error').classList.add('hidden');
+    updateCategoryFields('c');
+    renderAmenityChoices('c_amenities', 'c');
+    openModal('createModal');
+  }
 
   document.getElementById('createForm').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const submitButton = document.getElementById('createSubmitButton');
+    const minPrice = document.getElementById('c_price_min').value;
+    const maxPrice = document.getElementById('c_price_max').value;
+    const budgetError = document.getElementById('c_budget_error');
+    budgetError.classList.add('hidden');
+    if ((minPrice !== '' && Number(minPrice) < 0) || (maxPrice !== '' && Number(maxPrice) < 0) ||
+        (minPrice !== '' && maxPrice !== '' && Number(minPrice) > Number(maxPrice))) {
+      budgetError.textContent = 'Enter non-negative prices and make sure the minimum is not greater than the maximum.';
+      budgetError.classList.remove('hidden');
+      return;
+    }
     const payload = {
       lead_name: document.getElementById('c_lead_name').value,
       profession: document.getElementById('c_profession').value || null,
@@ -995,6 +1079,14 @@
       project: document.getElementById('c_project').value,
       project_location: document.getElementById('c_project_location').value,
       category: document.getElementById('c_category').value,
+      bedroom_preference: document.getElementById('c_bedroom_preference').value || null,
+      commercial_type: document.getElementById('c_commercial_type').value || null,
+      office_location: document.getElementById('c_office_location').value.trim() || null,
+      residential_location: document.getElementById('c_residential_location').value.trim() || null,
+      village: document.getElementById('c_village').value.trim() || null,
+      price_range_min: minPrice === '' ? null : minPrice,
+      price_range_max: maxPrice === '' ? null : maxPrice,
+      amenities: selectedAmenities('c_amenities'),
       space_size_sqft: document.getElementById('c_space_size_sqft').value || null,
       stage: document.getElementById('c_stage').value,
       next_follow_up: toMySQLDatetime(document.getElementById('c_next_follow_up').value),
@@ -1002,6 +1094,8 @@
     };
     if (!professionConfigLoaded) delete payload.profession;
     try {
+      submitButton.disabled = true;
+      submitButton.textContent = 'Saving…';
       const res = await apiFetch(`${API}/leads`, { method: 'POST', headers: authHeadersJSON, body: JSON.stringify(payload) });
       const result = await safeJson(res);
       if (!res.ok) throw new Error(result.message);
@@ -1010,6 +1104,9 @@
       loadLeads(); loadMyStats();
     } catch (err) {
       showAlert(err.message, true);
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = 'Save Lead';
     }
   });
 
@@ -1046,6 +1143,16 @@
     document.getElementById('e_unmet_demand_reason').value = lead.unmet_demand_reason || '';
     document.getElementById('e_note').value = lead.note || '';
     document.getElementById('e_spouse_name').value = lead.spouse_name || '';
+    document.getElementById('e_bedroom_preference').value = lead.bedroom_preference || '';
+    document.getElementById('e_commercial_type').value = lead.commercial_type || '';
+    document.getElementById('e_office_location').value = lead.office_location || '';
+    document.getElementById('e_residential_location').value = lead.residential_location || '';
+    document.getElementById('e_village').value = lead.village || '';
+    document.getElementById('e_price_min').value = lead.price_range_min ?? '';
+    document.getElementById('e_price_max').value = lead.price_range_max ?? '';
+    document.getElementById('e_budget_error').classList.add('hidden');
+    renderAmenityChoices('e_amenities', 'e', lead.amenities || []);
+    updateCategoryFields('e');
 
     openModal('editModal');
     await loadEditingLeadContacts(editAbortController.signal);
@@ -1234,6 +1341,25 @@
       unmet_demand_reason: document.getElementById('e_unmet_demand_reason').value || null,
       note: document.getElementById('e_note').value
     };
+    const minPrice = document.getElementById('e_price_min').value;
+    const maxPrice = document.getElementById('e_price_max').value;
+    const budgetError = document.getElementById('e_budget_error');
+    budgetError.classList.add('hidden');
+    if ((minPrice !== '' && Number(minPrice) < 0) || (maxPrice !== '' && Number(maxPrice) < 0) ||
+        (minPrice !== '' && maxPrice !== '' && Number(minPrice) > Number(maxPrice))) {
+      budgetError.textContent = 'Enter non-negative prices and make sure the minimum is not greater than the maximum.';
+      budgetError.classList.remove('hidden');
+      return;
+    }
+    payload.category = document.getElementById('e_category').value || null;
+    payload.bedroom_preference = payload.category === 'Residential' ? (document.getElementById('e_bedroom_preference').value || null) : null;
+    payload.commercial_type = payload.category === 'Commercial' ? (document.getElementById('e_commercial_type').value || null) : null;
+    payload.office_location = document.getElementById('e_office_location').value.trim() || null;
+    payload.residential_location = document.getElementById('e_residential_location').value.trim() || null;
+    payload.village = document.getElementById('e_village').value.trim() || null;
+    payload.price_range_min = minPrice === '' ? null : minPrice;
+    payload.price_range_max = maxPrice === '' ? null : maxPrice;
+    payload.amenities = selectedAmenities('e_amenities');
     const professionSelect = document.getElementById('e_profession');
     if (professionSelect.value !== (professionSelect.dataset.originalProfession || '')) payload.profession = professionSelect.value || null;
     if (!professionConfigLoaded) delete payload.profession;
@@ -1253,6 +1379,12 @@
       const spouseName = document.getElementById('e_spouse_name').value;
       await apiFetch(`${API}/leads/${id}/spouse`, { method: 'PUT', headers: authHeadersJSON, body: JSON.stringify({ spouse_name: spouseName || null }) });
 
+      const editParams = new URLSearchParams(window.location.search);
+      const returnToDetails = editParams.get('returnTo') === 'details' ? editParams.get('edit') : null;
+      if (returnToDetails && /^[A-Za-z0-9-]{1,20}$/.test(returnToDetails)) {
+        window.location.replace(`/leads/${encodeURIComponent(returnToDetails)}?updated=1`);
+        return;
+      }
       showAlert('Lead updated successfully!');
       closeModal('editModal');
       loadLeads(); loadMyStats();
@@ -1484,12 +1616,24 @@
   }
 
   // ---------- Init ----------
-  switchTab('today');
+  switchTab(tabForPath(location.pathname), false);
   loadMyStats();
   loadLeads();
   loadTodos();
   loadMyProfile();
   loadTeamMemberFilter();
+  const editParams = new URLSearchParams(window.location.search);
+  const requestedEdit = editParams.get('edit');
+  if (requestedEdit && /^[A-Za-z0-9-]{1,20}$/.test(requestedEdit)) {
+    apiFetch(`/api/leads/business/${encodeURIComponent(requestedEdit)}`)
+      .then(safeJson)
+      .then(result => {
+        if (!result.success || !result.data?.lead) throw new Error('Lead could not be opened for editing.');
+        result.data.lead.amenities = result.data.amenities || [];
+        openEditModal(result.data.lead);
+      })
+      .catch(err => showAlert(err.message, true));
+  }
 </script>
 </body>
 </html>
